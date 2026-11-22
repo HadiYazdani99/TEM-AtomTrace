@@ -1,0 +1,230 @@
+{
+ "50/8.0": {
+  "default": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "min_abs x0.75": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "min_abs x1.25": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "conf 0.25": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "conf 0.45": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "sig_p 2.0": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "sig_p 3.0": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "n_min x0.67": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "n_min x1.33": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "N_plane x0.67": {
+   "n": 79,
+   "found": 78,
+   "pred": 81
+  },
+  "N_plane x1.33": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  }
+ },
+ "50/2.0": {
+  "default": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "min_abs x0.75": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "min_abs x1.25": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "conf 0.25": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "conf 0.45": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "sig_p 2.0": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "sig_p 3.0": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "n_min x0.67": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "n_min x1.33": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "N_plane x0.67": {
+   "n": 79,
+   "found": 78,
+   "pred": 81
+  },
+  "N_plane x1.33": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  }
+ },
+ "100/1.0": {
+  "default": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "min_abs x0.75": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "min_abs x1.25": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "conf 0.25": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "conf 0.45": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "sig_p 2.0": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "sig_p 3.0": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "n_min x0.67": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "n_min x1.33": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  },
+  "N_plane x0.67": {
+   "n": 79,
+   "found": 79,
+   "pred": 81
+  },
+  "N_plane x1.33": {
+   "n": 79,
+   "found": 79,
+   "pred": 79
+  }
+ },
+ "50/1.5": {
+  "default": {
+   "n": 79,
+   "found": 78,
+   "pred": 83
+  },
+  "min_abs x0.75": {
+   "n": 79,
+   "found": 78,
+   "pred": 83
+  },
+  "min_abs x1.25": {
+   "n": 79,
+   "found": 78,
+   "pred": 83
+  },
+  "conf 0.25": {
+   "n": 79,
+   "found": 78,
+   "pred": 84
+  },
+  "conf 0.45": {
+   "n": 79,
+   "found": 78,
+   "pred": 82
+  },
+  "sig_p 2.0": {
+   "n": 79,
+   "found": 78,
+   "pred": 84
+  },
+  "sig_p 3.0": {
+   "n": 79,
+   "found": 78,
+   "pred": 82
+  },
+  "n_min x0.67": {
+   "n": 79,
+   "found": 78,
+   "pred": 83
+  },
+  "n_min x1.33": {
+   "n": 79,
+   "found": 78,
+   "pred": 83
+  },
+  "N_plane x0.67": {
+   "n": 79,
+   "found": 76,
+   "pred": 88
+  },
+  "N_plane x1.33": {
+   "n": 79,
+   "found": 79,
+   "pred": 81
+  }
+ }
+}

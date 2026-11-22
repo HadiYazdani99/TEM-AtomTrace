@@ -1,0 +1,214 @@
+TEM-AtomTrace version 7: the 31 tutorial / validation cases
+Generated from cases.json (the list the app shows in step 0, 'Tutorial / validation images').
+S = synthetic images (+ exact atom CSV), M = molecular-dynamics structures projected to 2D (+ atom CSV),
+R1-R2 = open HAADF data, R3-R6 = our own micrographs, other ids = panels cropped from CC BY 4.0 papers.
+Sources and licences: SOURCES.md. Published panels keep their CC BY 4.0 licence (not the code licence).
+
+ 1. S1  S1_synthetic_CTB_110.png  (+ _atoms.csv)
+    title:    Coherent twin boundary, ⟨110⟩ (synthetic)
+    image:    Generated <110> FCC lattice, half mirrored across a {111} trace, 0.006 nm jitter, drawn as blurred dots. Ground truth known.
+    settings: 100 px/nm, a = 0.357 nm, zone <110>
+    expected: 1 boundary, 'coherent twin boundary (CTB)', direction ~45 deg, ~10.7 nm, misorientation ~70.7 deg, 0 dislocations.
+
+ 2. S2  S2_synthetic_ITB_110.png  (+ _atoms.csv)
+    title:    Incoherent twin boundary, ⟨110⟩ (synthetic)
+    image:    Same as S1 but the boundary is perpendicular to the {111} trace ({112}-type).
+    settings: 100 px/nm, a = 0.357 nm, zone <110>
+    expected: 1 boundary, 'incoherent twin boundary (ITB)', direction ~135 deg, ~9.9 nm, misorientation ~70.7 deg, ~2 deg from perpendicular, 0 dislocations.
+
+ 3. S11  S11_synthetic_ISF_end_110.png  (+ _atoms.csv)
+    title:    Stacking fault ending mid-crystal, ⟨110⟩ (synthetic)
+    image:    <110> layers from a stacking model; layers above layer 8 shifted by 1/3 row period for x > 0, so an ISF ends at the middle.
+    settings: 100 px/nm, a = 0.357 nm, zone <110>; run step 5 first
+    expected: Step 5 'Detect defects' first: an ISF label on the right half. Then step 6: 1 dislocation 'stacking-fault end' at the fault end, registry jump ~0.35, |b| ~0.076 nm (p/3 = 0.073).
+
+ 4. S3  S3_synthetic_edge_dislocation_111_b10_rot0.png  (+ _atoms.csv)
+    title:    Edge dislocation, ⟨111⟩, rotated 0° (synthetic)
+    image:    Perfect lattice displaced by the elastic field of one edge dislocation (Volterra), 0.004 nm jitter.
+    settings: 100 px/nm, a = 0.357 nm, zone <111>
+    expected: Exactly 1 dislocation (Burgers circuit) at x,y = 5.66, 5.26 nm, Burgers vector (1,0) lattice units, |b| = 0.146 nm (sign may be flipped), 0 boundaries.
+
+ 5. S4  S4_synthetic_edge_dislocation_111_b01_rot17.png  (+ _atoms.csv)
+    title:    Edge dislocation, ⟨111⟩, rotated 17° (synthetic)
+    image:    Perfect lattice displaced by the elastic field of one edge dislocation (Volterra), 0.004 nm jitter.
+    settings: 100 px/nm, a = 0.357 nm, zone <111>
+    expected: Exactly 1 dislocation (Burgers circuit) at x,y = 5.61, 5.64 nm, Burgers vector (0,1) lattice units, |b| = 0.146 nm (sign may be flipped), 0 boundaries.
+
+ 6. S5  S5_synthetic_edge_dislocation_110_b01_rot8.png  (+ _atoms.csv)
+    title:    Edge dislocation, ⟨110⟩, rotated 8° (synthetic)
+    image:    Perfect lattice displaced by the elastic field of one edge dislocation (Volterra), 0.004 nm jitter.
+    settings: 100 px/nm, a = 0.357 nm, zone <110>
+    expected: Exactly 1 dislocation (Burgers circuit) at x,y = 5.44, 5.66 nm, Burgers vector (0,1) lattice units, |b| = 0.219 nm (sign may be flipped), 0 boundaries.
+
+ 7. S6  S6_synthetic_edge_dislocation_110_b10_rot25.png  (+ _atoms.csv)
+    title:    Edge dislocation, ⟨110⟩, rotated 25° (synthetic)
+    image:    Perfect lattice displaced by the elastic field of one edge dislocation (Volterra), 0.004 nm jitter.
+    settings: 100 px/nm, a = 0.357 nm, zone <110>
+    expected: Exactly 1 dislocation (Burgers circuit) at x,y = 5.60, 5.63 nm, Burgers vector (1,0) lattice units, |b| = 0.252 nm (sign may be flipped), 0 boundaries.
+
+ 8. S7  S7_synthetic_edge_dislocation_100_b10_rot0.png  (+ _atoms.csv)
+    title:    Edge dislocation, ⟨100⟩, rotated 0° (synthetic)
+    image:    Perfect lattice displaced by the elastic field of one edge dislocation (Volterra), 0.004 nm jitter.
+    settings: 100 px/nm, a = 0.357 nm, zone <100>
+    expected: Exactly 1 dislocation (Burgers circuit) at x,y = 5.72, 5.59 nm, Burgers vector (1,0) lattice units, |b| = 0.178 nm (sign may be flipped), 0 boundaries.
+
+ 9. S8  S8_synthetic_perfect_crystal_111.png  (+ _atoms.csv)
+    title:    Perfect crystal, ⟨111⟩ (synthetic)
+    image:    Perfect lattice plus 0.006 nm jitter: negative control.
+    settings: 100 px/nm, a = 0.357 nm, zone <111>
+    expected: Nothing: 0 boundaries, 0 dislocations (a few flagged edge atoms at the border are normal).
+
+10. S9  S9_synthetic_perfect_crystal_110.png  (+ _atoms.csv)
+    title:    Perfect crystal, ⟨110⟩ (synthetic)
+    image:    Perfect lattice plus 0.006 nm jitter: negative control.
+    settings: 100 px/nm, a = 0.357 nm, zone <110>
+    expected: Nothing: 0 boundaries, 0 dislocations (a few flagged edge atoms at the border are normal).
+
+11. S10  S10_synthetic_perfect_crystal_100.png  (+ _atoms.csv)
+    title:    Perfect crystal, ⟨100⟩ (synthetic)
+    image:    Perfect lattice plus 0.006 nm jitter: negative control.
+    settings: 100 px/nm, a = 0.357 nm, zone <100>
+    expected: Nothing: 0 boundaries, 0 dislocations (a few flagged edge atoms at the border are normal).
+
+12. M1  M1_MD_Al_Sigma3_112_projected_110.png  (+ _atoms.csv)
+    title:    Al Σ3{112} incoherent twin, viewed along ⟨110⟩ (MD, Zenodo MPIE)
+    image:    Real molecular-dynamics structure (Zenodo simulation) flattened along [-110]; columns merged.
+    settings: 100 px/nm, a = 0.405 nm, zone <110>
+    expected: 1 horizontal boundary mid-image (~1 deg), 'incoherent twin boundary (ITB)', misorientation ~69.7 deg, ~5.1 nm, ~1 deg from perpendicular to {111}.
+    source:   Structure: molecular-dynamics data from S. Ahmad (Saood), T. Brink, C.H. Liebscher, G. Dehm, Zenodo (2022), https://doi.org/10.5281/zenodo.6406617, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); projected and rendered by TEM-AtomTrace.
+
+13. M2  M2_MD_Al_Sigma3_112_projected_111.png  (+ _atoms.csv)
+    title:    Al Σ3{112} incoherent twin, viewed along ⟨111⟩ (MD, Zenodo MPIE)
+    image:    Same MD structure flattened along [11-1].
+    settings: 100 px/nm, a = 0.405 nm, zone <111>
+    expected: 1 horizontal boundary mid-image, 'translation-related / Sigma3 candidate', misorientation ~0.1 deg, ~4.4-4.6 nm (twin and matrix look identical along <111>).
+    source:   Structure: molecular-dynamics data from S. Ahmad (Saood), T. Brink, C.H. Liebscher, G. Dehm, Zenodo (2022), https://doi.org/10.5281/zenodo.6406617, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); projected and rendered by TEM-AtomTrace.
+
+14. R1  R1_AlSigma3_ORI_HAADF_111.png
+    title:    Al Σ3 twin, HAADF ⟨111⟩, orientation I (Zenodo MPIE)
+    image:    Experimental HAADF image (Zenodo, MPIE) of an Al crystal with a sigma3 twin region seen along <111>. No ABC layers here.
+    settings: 56.8 px/nm, a = 0.405 nm, zone <111>
+    expected: ONE vertical boundary through the dark strip, type 'translation boundary', ~4.1 nm, direction ~90 deg (straight, along the dark strip; boundary plane {112}), fitted scale ~1.01. No dislocation expected.
+    source:   Image: from the dataset of S. Ahmad (Saood), T. Brink, C.H. Liebscher, G. Dehm, Zenodo (2022), https://doi.org/10.5281/zenodo.6406617, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+
+15. R2  R2_AlSigma3_ORII_HAADF_111.png
+    title:    Al Σ3 twin, HAADF ⟨111⟩, orientation II (Zenodo MPIE)
+    image:    Experimental HAADF image (Zenodo, MPIE) of the second orientation, higher magnification.
+    settings: 113.6 px/nm, a = 0.405 nm, zone <111>
+    expected: ONE horizontal boundary, translation type, ~3.5 nm, direction ~1 deg, fitted scale ~1.0075.
+    source:   Image: from the dataset of S. Ahmad (Saood), T. Brink, C.H. Liebscher, G. Dehm, Zenodo (2022), https://doi.org/10.5281/zenodo.6406617, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+
+16. G2c  G2c_Wang2022_F2c_twin_edited.png
+    title:    Twin lamella with two boundaries, austenitic steel, HAADF ⟨110⟩ (Wang 2022, Fig 2c)
+    image:    Panel from Wang et al., Nat. Commun. 13, 3598 (2022), CC BY 4.0. Edited (nothing blurred): panel letter and the words 'Matrix', 'TB', 'Twin', 'Matrix', '1 nm' black-boxed; the red dashed lines along the two twin boundaries are kept (they sit on the boundary columns); scale bar line kept.
+    settings: 93.0 px/nm, a = 0.367 nm, zone <110>; run step 5 first
+    expected: Run step 5 (Detect defects). Matrix / twin / matrix: 2 twin boundaries, 1 twin spacing.
+    source:   Image: reproduced from Wang et al., Nat. Commun. 13 (2022) 3598, https://doi.org/10.1038/s41467-022-31315-2, Fig. 2c, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Panel cropped; labels covered by black boxes.
+
+17. Z4d  Z4d_Zhang2015_F4d_CTB_edited.png
+    title:    Twin boundary, CrMnFeCoNi, HAADF ⟨110⟩ (Zhang 2015, Fig 4d)
+    image:    Panel from Zhang et al., Nat. Commun. 6, 10143 (2015), CC BY 4.0. Edited (nothing blurred): panel letter and 'Matrix'/'Twin' black-boxed; blue/yellow row guides and the red dashed boundary marker blacked out. CTB is horizontal at y~232 (matrix above, twin below). Scale bar 2 nm = 167 px (earlier 95 px was wrong).
+    settings: 83.5 px/nm, a = 0.359 nm, zone <110>; run step 5 first
+    expected: Run step 5 (Detect defects). 1 coherent twin boundary, horizontal, at y ~ 232 px (matrix above, twin below). The boundary marker drawn on it is blacked out.
+    source:   Image: reproduced from Zhang et al., Nat. Commun. 6 (2015) 10143, https://doi.org/10.1038/ncomms10143, Fig. 4d, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Panel cropped; labels covered by black boxes.
+
+18. K5b  K5b_Karpstein2026_F5b_SESF.png
+    title:    Superlattice extrinsic fault (SESF), Co superalloy, HAADF ⟨110⟩ (Karpstein 2026, Fig 5b)
+    image:    Whole panel as published in Karpstein et al., Nat. Commun. 17, 9744 (2026), CC BY 4.0; the authors' labels, arrows, drawn lines and scale bar are kept (nothing removed). Ground truth from the authors: 1 SESF (edge-on), Co superalloy gamma-prime.
+    settings: 111.0 px/nm, a = 0.359 nm, zone <110>; run step 5 first
+    expected: Run step 5 (Detect defects). 1 extrinsic-type fault (SESF in the ordered γ′ phase).
+    source:   Image: reproduced from Karpstein et al., Nat. Commun. 17 (2026) 9744, https://doi.org/10.1038/s41467-026-77584-z, Fig. 5b, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Panel cropped; labels covered by black boxes.
+
+19. K5c  K5c_Karpstein2026_F5c_SESF.png
+    title:    Superlattice extrinsic fault (SESF), Co superalloy, HAADF ⟨110⟩ (Karpstein 2026, Fig 5c)
+    image:    Whole panel as published in Karpstein et al., Nat. Commun. 17, 9744 (2026), CC BY 4.0; the authors' labels, arrows, drawn lines and scale bar are kept (nothing removed). Ground truth from the authors: 1 SESF (edge-on).
+    settings: 112.0 px/nm, a = 0.359 nm, zone <110>; run step 5 first
+    expected: Run step 5 (Detect defects). 1 extrinsic-type fault (SESF).
+    source:   Image: reproduced from Karpstein et al., Nat. Commun. 17 (2026) 9744, https://doi.org/10.1038/s41467-026-77584-z, Fig. 5c, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Panel cropped; labels covered by black boxes.
+
+20. K5d  K5d_Karpstein2026_F5d_SESF.png
+    title:    Superlattice extrinsic fault (SESF), Co superalloy, HAADF ⟨110⟩ (Karpstein 2026, Fig 5d)
+    image:    Whole panel as published in Karpstein et al., Nat. Commun. 17, 9744 (2026), CC BY 4.0; the authors' labels, arrows, drawn lines and scale bar are kept (nothing removed). Ground truth from the authors: 1 SESF (edge-on).
+    settings: 111.0 px/nm, a = 0.359 nm, zone <110>; run step 5 first
+    expected: Run step 5 (Detect defects). 1 extrinsic-type fault (SESF).
+    source:   Image: reproduced from Karpstein et al., Nat. Commun. 17 (2026) 9744, https://doi.org/10.1038/s41467-026-77584-z, Fig. 5d, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Panel cropped; labels covered by black boxes.
+
+21. K5e  K5e_Karpstein2026_F5e_SESF.png
+    title:    Superlattice extrinsic fault (SESF), Co superalloy, HAADF ⟨110⟩ (Karpstein 2026, Fig 5e)
+    image:    Whole panel as published in Karpstein et al., Nat. Commun. 17, 9744 (2026), CC BY 4.0; the authors' labels, arrows, drawn lines and scale bar are kept (nothing removed). Ground truth from the authors: 1 SESF (edge-on).
+    settings: 111.0 px/nm, a = 0.359 nm, zone <110>; run step 5 first
+    expected: Run step 5 (Detect defects). 1 extrinsic-type fault (SESF).
+    source:   Image: reproduced from Karpstein et al., Nat. Commun. 17 (2026) 9744, https://doi.org/10.1038/s41467-026-77584-z, Fig. 5e, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Panel cropped; labels covered by black boxes.
+
+22. W2d  W2d_Wu2020_F2d_SISF_edited.png
+    title:    Superlattice intrinsic fault (SISF), Ni superalloy, HAADF ⟨110⟩ (Wu 2020, Fig 2d)
+    image:    Panel from Wu et al., Nat. Commun. 11, 389 (2020), CC BY 4.0. Edited (nothing blurred): panel letter, 'SESF'/'SISF', zone arrows and their labels black-boxed; white trace line drawn across the fault blacked out.
+    settings: 100.0 px/nm, a = 0.359 nm, zone <110>; run step 5 first
+    expected: Run step 5 (Detect defects). 1 intrinsic-type fault (SISF).
+    source:   Image: reproduced from Wu et al., Nat. Commun. 11 (2020) 389, https://doi.org/10.1038/s41467-019-14062-9, Fig. 2d, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Panel cropped; labels covered by black boxes.
+
+23. W2i  W2i_Wu2020_F2i_SISF_edited.png
+    title:    Superlattice intrinsic fault (SISF), Ni superalloy, HAADF ⟨110⟩ (Wu 2020, Fig 2i)
+    image:    Panel from Wu et al., Nat. Commun. 11, 389 (2020), CC BY 4.0. Edited (nothing blurred): panel letter, 'SESF'/'SISF', zone arrows and their labels black-boxed; white trace line drawn across the fault blacked out (earlier false boundaries B1/B3 sat on the text).
+    settings: 60.0 px/nm, a = 0.359 nm, zone <110>; run step 5 first
+    expected: Run step 5 (Detect defects). 1 intrinsic-type fault (SISF).
+    source:   Image: reproduced from Wu et al., Nat. Commun. 11 (2020) 389, https://doi.org/10.1038/s41467-019-14062-9, Fig. 2i, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Panel cropped; labels covered by black boxes.
+
+24. W2j  W2j_Wu2020_F2j_SESF_edited.png
+    title:    Superlattice extrinsic fault (SESF), Ni superalloy, HAADF ⟨110⟩ (Wu 2020, Fig 2j)
+    image:    Panel from Wu et al., Nat. Commun. 11, 389 (2020), CC BY 4.0. Edited (nothing blurred): panel letter, 'SESF'/'SISF', zone arrows and their labels black-boxed; white trace line drawn across the fault blacked out.
+    settings: 60.0 px/nm, a = 0.359 nm, zone <110>; run step 5 first
+    expected: Run step 5 (Detect defects). 1 extrinsic-type fault (SESF).
+    source:   Image: reproduced from Wu et al., Nat. Commun. 11 (2020) 389, https://doi.org/10.1038/s41467-019-14062-9, Fig. 2j, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Panel cropped; labels covered by black boxes.
+
+25. N1a  N1a_Niu2018_Fig1a_CrCoNi_edited.png
+    title:    Nanotwins + HCP lamellae, CrCoNi, HAADF ⟨110⟩ (Niu 2018, Fig 1a)
+    image:    Nanotwin and HCP (stacked-fault) lamellae, vertical {111}, CrCoNi. From Niu et al., Nat. Commun. 9, 1363 (2018), CC BY 4.0. Edited (nothing blurred): panel letter and both zone-axis arrow sets with their labels black-boxed; scale bar kept.
+    settings: 37.0 px/nm, a = 0.357 nm, zone <110>; run step 5 first
+    expected: Run step 5 (auto angle ~88 deg): alternating cubic and multilayer-fault bands plus 1 CTB. Step 6: 2 long vertical {111} fault bands (blue) along the HCP bands. Plausible, matches the paper's map in outline.
+    source:   Image: reproduced from Niu et al., Nat. Commun. 9 (2018) 1363, https://doi.org/10.1038/s41467-018-03846-0, Fig. 1a, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Panel cropped; labels covered by black boxes.
+
+26. N1c  N1c_Niu2018_Fig1c_CrMnFeCoNi_edited.png
+    title:    Nanotwins + HCP lamellae, CrMnFeCoNi, HAADF ⟨110⟩ (Niu 2018, Fig 1c)
+    image:    Inclined nanotwins, CrMnFeCoNi. From Niu et al., Nat. Commun. 9, 1363 (2018), CC BY 4.0. Edited (nothing blurred): panel letter and the zone-axis arrows with labels black-boxed; scale bar kept.
+    settings: 37.0 px/nm, a = 0.359 nm, zone <110>; run step 5 first
+    expected: Run step 5 first (auto angle 73 deg): 4 CTBs, spacings 2.34 / 1.05 / 1.06 nm. Step 6: CTBs at ~73 deg {111}, misorientation ~70.5 (2 long ones, sometimes a short third piece). Same 4 boundaries as the paper's map.
+    source:   Image: reproduced from Niu et al., Nat. Commun. 9 (2018) 1363, https://doi.org/10.1038/s41467-018-03846-0, Fig. 1c, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Panel cropped; labels covered by black boxes.
+
+27. Y5a  Y5a_Yang2023_F5a_edited.png
+    title:    AuCu nanowire: two stacking faults, in-situ HRTEM ⟨110⟩ (Yang 2023, Fig 5a)
+    image:    Panel from Yang et al., Nat. Commun. 14, 5705 (2023), CC BY 4.0. Edited (nothing blurred): cropped to the wire: vacuum, the SF1/SF2 labels and arrows above, and the scale bar below removed. SF2 is the vertical plane under x~527, SF1 under x~630 (whole-panel x).
+    settings: 48.0 px/nm, a = 0.390 nm, zone <110>; run step 5 first
+    expected: Run step 5 (Detect defects). 2 stacking faults on vertical {111} planes: SF2 near x ~ 522 px and SF1 near x ~ 625 px of this crop (the authors' arrows were above the wire).
+    source:   Image: reproduced from Yang et al., Nat. Commun. 14 (2023) 5705, https://doi.org/10.1038/s41467-023-41485-2, Fig. 5a, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Panel cropped; labels covered by black boxes.
+
+28. R3  R3_NiCrFe_assputtered_3088.jpg
+    status:   image not included in version 1.0.0; released after publication of the related study.
+    title:    As-sputtered Ni50Cr29Fe21, 15 Mx, 3088 (own, unpublished)
+    image:    Our TEM image (as-sputtered ternary Ni50Cr29Fe21, DRAGONS cycle 2, unpublished), <110>, thin twin lamellae.
+    settings: 150.0 px/nm, a = 0.357 nm, zone <110>
+    expected: No isolated boundary and no dislocation. Use step 5 (stacking faults / twins) on this image.
+    source:   Image: our own micrograph (unpublished).
+
+29. R4  R4_NiCrFe_assputtered_3090.jpg
+    status:   image not included in version 1.0.0; released after publication of the related study.
+    title:    As-sputtered Ni50Cr29Fe21, 30 Mx, 3090 (own, unpublished)
+    image:    Our TEM image (as-sputtered ternary Ni50Cr29Fe21, DRAGONS cycle 2, unpublished), <110>, thin twin lamellae.
+    settings: 147.0 px/nm, a = 0.357 nm, zone <110>
+    expected: No isolated boundary, no dislocation (an earlier false 1.2 nm Burgers vector must not return).
+    source:   Image: our own micrograph (unpublished).
+
+30. R5  R5_NiCrFe_assputtered_3083.jpg
+    status:   image not included in version 1.0.0; released after publication of the related study.
+    title:    As-sputtered Ni50Cr29Fe21, 30 Mx, 3083 (own, unpublished)
+    image:    Our TEM image (as-sputtered ternary Ni50Cr29Fe21, DRAGONS cycle 2, unpublished), <110>.
+    settings: 299.0 px/nm, a = 0.357 nm, zone <110>
+    expected: Unverified: earlier 3 boundary pieces (2 unclassified, 1 CTB). Judge by eye.
+    source:   Image: our own micrograph (unpublished).
+
+31. R6  R6_NiFe_DF_0715.jpg
+    title:    Ni54Fe46, DF 25 Mx, 0715 (own, Yazdani 2026 Acta Mater.)
+    image:    Our NiFe TEM image (from the Acta Materialia paper), <110>.
+    settings: 253.5 px/nm, a = 0.3524 nm, zone <110>
+    expected: Two twin-related domains (~148 vs ~79 deg in colour by orientation), no clean boundary line, no dislocation.
+    source:   Image: our own micrograph (NiFe sample of Yazdani et al., Acta Mater. 306 (2026) 121890, https://doi.org/10.1016/j.actamat.2025.121890).

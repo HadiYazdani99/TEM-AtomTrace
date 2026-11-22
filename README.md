@@ -1,1 +1,45 @@
-# TEM-AtomTrace
+# TEM-AtomTrace 1.0.0
+
+Automated identification of planar defects and dislocations in atomic-resolution images of face-centered cubic metals and alloys.
+
+TEM-AtomTrace converts a single atomic-resolution HRTEM or STEM image into calibrated atomic-column positions and a classified inventory of planar defects (coherent twin boundaries and intrinsic, extrinsic and multilayer stacking faults, with twin spacings), orientation domains, boundaries and dislocations. Every step uses classical image analysis; no training data, machine learning or image simulation is needed. The program runs locally in a web browser, so images never leave the computer.
+
+Authors: M. H. Yazdani and P. S. Branicio, Mork Family Department of Chemical Engineering and Materials Science, University of Southern California.
+
+## How to cite
+
+Software, test cases and benchmark: M. H. Yazdani, P. S. Branicio, TEM-AtomTrace 1.0.0, Zenodo (2026), https://doi.org/10.5281/zenodo.24450376
+
+Article: M. H. Yazdani, P. S. Branicio, TEM-AtomTrace: Automated identification of planar defects and dislocations in atomic-resolution images of face-centered cubic metals and alloys (submitted).
+
+## Start
+
+Needs Python 3.9 or newer.
+
+- Mac: double-click `start.command` (first time: right-click, Open)
+- Windows: double-click `start.bat`
+- Linux or any terminal: `./start.command`
+
+On the first start the scripts create a `.venv` folder and install the packages of `requirements.txt` into it (internet needed once). The browser opens at http://127.0.0.1:8766. Stop with Ctrl+C in the terminal window.
+
+## Contents
+
+- `server.py`, `pipeline.py`, `lattice3.py`, `stack_angle.py`, `src/`, `static/`: the program and its browser interface, with the user manual.
+- `validation_images/`: the test cases with their calibration and expected results (`cases.json`, `CASES.txt`) and the source and license of every image (`SOURCES.md`).
+- `validation/`: generator of the synthetic structures and of the 840-image benchmark, with its result files.
+- `paper/`: the scripts that produce the figures and tables of the article (`python3 paper/make_fig_rules.py` and so on; output in `paper/out/`), and `paper/2D-PTM-runs/`: the 2D-PTM results used in Fig. 7 and Table S7 (per-case outputs of the 2D-PTM code of Britton et al., BSD 3-Clause, https://github.com/sandialabs/2d-ptm, commit a1efed7; scores on the 840 benchmark images) with the MATLAB and Python scripts that produced them.
+
+The benchmark of the article is reproduced exactly by `python3 validation/benchmark.py` (fixed random seeds); its results are in `validation/benchmark_out/`.
+
+## Test cases 28 to 30
+
+The test cases are numbered 1 to 31 as in the article. Cases 28 to 30 are images of an as-sputtered Ni50Cr29Fe21 alloy that belong to an unpublished study; they will be added in a later version of this record after that study is published. Until then the program lists them as not yet released, and the scripts for Figs. 2 and 6 of the article, which use these images, run once they are added.
+
+## Licenses
+
+- Code: BSD 3-Clause license (`LICENSE`).
+- Test images and data: Creative Commons Attribution 4.0 International (CC BY 4.0). Panels reproduced from published articles keep their original CC BY 4.0 license and credit lines, listed in `validation_images/SOURCES.md`.
+
+## Funding
+
+National Science Foundation (NSF), Designing Materials to Revolutionize and Engineer our Future (DMREF) program, Grant No. 2323936.
