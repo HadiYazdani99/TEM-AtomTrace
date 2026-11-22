@@ -1,0 +1,1491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TEM-AtomTrace</title>
+<style>
+:root{
+  --bg:#0f1318; --panel:#171c23; --panel2:#1d232c; --line:#2a323d; --text:#e6e9ee; --mute:#97a1ae;
+  --accent:#4da3ff; --good:#38d39f; --warn:#ffb020; --bad:#ff5d5d;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:13px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#app{display:grid;grid-template-columns:350px 1fr;height:100vh}
+#side{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:10px 12px 40px}
+#main{display:grid;grid-template-rows:auto minmax(0,1fr) 190px;min-width:0;min-height:0}
+#main.collapsed{grid-template-rows:auto minmax(0,1fr) 34px}
+h1{font-size:15px;margin:2px 0 8px;font-weight:650}
+details{border:1px solid var(--line);border-radius:8px;margin:8px 0;background:var(--panel2)}
+summary{cursor:pointer;padding:8px 10px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary .n{background:var(--accent);color:#04121f;border-radius:50%;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+details>.body{padding:4px 10px 10px}
+label.row{display:grid;grid-template-columns:1fr 62px;gap:2px 8px;align-items:center;margin:7px 0 0}
+label.row .t{grid-column:1/2;color:var(--text)}
+label.row .v{grid-column:2/3;text-align:right;color:var(--accent);font-variant-numeric:tabular-nums}
+label.row input[type=range]{grid-column:1/3;width:100%;margin:0;accent-color:var(--accent)}
+.hint{color:var(--mute);font-size:11px;margin:2px 0 0}
+button,select,input[type=number],input[type=text]{font:inherit;color:var(--text);background:#232b36;border:1px solid var(--line);border-radius:6px;padding:6px 9px}
+button{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#04121f;border-color:var(--accent);font-weight:650}
+button.good{background:var(--good);color:#04180f;border-color:var(--good);font-weight:650}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chk{display:flex;align-items:center;gap:7px;margin:7px 0 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#toolbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+#toolbar .grp{display:flex;align-items:center;gap:6px}
+#toolbar .sep{width:1px;height:20px;background:var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:#232b36}
+.seg button.on{background:var(--accent);color:#04121f;font-weight:650}
+#stage{position:relative;min-height:0;background:#0b0e12}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#drop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--mute);text-align:center;pointer-events:none}
+#drop.hl{outline:2px dashed var(--accent);outline-offset:-12px;color:var(--text)}
+#status{position:absolute;left:10px;top:10px;background:rgba(15,19,24,.88);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:12px;pointer-events:none;max-width:60%}
+#status.busy{border-color:var(--warn);color:var(--warn)}
+#status.err{border-color:var(--bad);color:var(--bad)}
+#coord{position:absolute;right:10px;bottom:8px;background:rgba(15,19,24,.88);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+#legend{position:absolute;right:10px;top:10px;background:rgba(15,19,24,.88);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px}
+#legend div{display:flex;align-items:center;gap:7px;margin:2px 0}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+#bottom{background:var(--panel);border-top:1px solid var(--line);overflow:hidden;padding:6px 12px 0;display:flex;flex-direction:column;min-height:0}
+#bottomHead{display:flex;align-items:center;gap:10px;min-height:22px;flex:none}
+#bottomHead #summary{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#defTable{overflow:auto;flex:1;min-height:0}
+#spacingBox{flex:1;min-height:0;display:none;gap:8px;padding:4px 0 8px}
+#spacingBox.on{display:flex}
+#spacingTxt{flex:1;min-width:0;resize:none;background:#10151b;color:#dfe6ee;border:1px solid var(--line);border-radius:6px;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:8px 10px;white-space:pre}
+#spacingBtns{display:flex;flex-direction:column;gap:6px;flex:none}
+.tabs{display:inline-flex;gap:4px}
+.tabs button{padding:3px 10px;font-size:12px}
+.tabs button.on{background:var(--accent);color:#04121f;border-color:var(--accent);font-weight:650}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mute);font-weight:600;position:sticky;top:0;background:var(--panel)}
+tr.def{cursor:pointer}
+tr.def:hover{background:#222a35}
+.stat{color:var(--mute)}
+.stat b{color:var(--text)}
+kbd{background:#232b36;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px}
+
+#xmask{position:fixed;inset:0;background:rgba(5,8,12,.72);display:none;align-items:center;justify-content:center;z-index:50}
+#xmask.on{display:flex}
+#xdlg{background:var(--panel);border:1px solid var(--line);border-radius:10px;width:min(1100px,96vw);height:min(720px,92vh);display:grid;grid-template-columns:300px 1fr;overflow:hidden}
+#xctl{padding:12px;overflow-y:auto;border-right:1px solid var(--line)}
+#xActions{position:sticky;bottom:-12px;background:var(--panel);padding:10px 0 12px;margin-top:0;border-top:1px solid var(--line);z-index:2}
+#xctl h2{font-size:14px;margin:0 0 6px}
+#xctl fieldset{border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:6px 10px 10px}
+#xctl legend{color:var(--mute);font-size:11px;padding:0 4px}
+#xctl input[type=number]{width:100%}
+.g4{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+.g4 label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mute)}
+#xprev{position:relative;background:repeating-conic-gradient(#14181e 0% 25%,#10141a 0% 50%) 50%/16px 16px;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:10px}
+#xprev canvas{position:static;max-width:100%;max-height:100%;width:auto;height:auto;box-shadow:0 0 0 1px #3a4452}
+#xinfo{position:absolute;left:12px;bottom:8px;background:rgba(15,19,24,.9);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:11px;color:var(--mute)}
+
+.q{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:6px;border:1px solid var(--mute);border-radius:50%;color:var(--mute);font:700 10px/1 sans-serif;cursor:help;vertical-align:middle;flex:none;user-select:none}
+summary a.man{margin-left:auto;text-decoration:none;font-size:13px;opacity:.55;padding:0 2px}
+summary a.man:hover{opacity:1}
+.q:hover,.q:focus{border-color:var(--accent);color:var(--accent);outline:none}
+#tip{position:fixed;z-index:200;display:none;max-width:270px;background:#0b0e12;border:1px solid var(--accent);border-radius:8px;padding:8px 11px;font-size:12px;line-height:1.45;color:var(--text);box-shadow:0 6px 24px rgba(0,0,0,.55);pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+<aside id="side">
+  <h1>TEM-AtomTrace <span style="color:var(--accent);font-size:12px;border:1px solid var(--accent);border-radius:10px;padding:1px 7px;vertical-align:middle">V7</span><a id="btnManual" href="/static/manual/index.html" target="tem-manual" title="Open the user manual (F1)" style="float:right;font-size:12px;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:2px 8px;text-decoration:none">📖 Manual</a></h1>
+  <div class="hint">Load a TEM image, tune the knobs until the circles sit on the atoms, then detect stacking defects. Nothing leaves this computer.</div>
+
+  <details open><summary><span class="n">0</span> Image &amp; scale</summary><div class="body">
+    <div class="btns">
+      <button class="primary" id="btnUpload">Load image…</button>
+    </div>
+    <input type="file" id="fileIn" accept="image/*,.tif,.tiff" hidden>
+    <div style="margin-top:8px;padding:8px;border:1px solid var(--border,#888);border-radius:6px">
+      <label><b>Tutorial / validation images</b>
+        <select id="caseSel" style="width:100%"><option value="">choose a case…</option></select></label>
+      <div id="caseCard" style="display:none">
+        <div id="caseTitle" style="font-weight:600;margin-top:6px"></div>
+        <div class="hint" id="caseWhat"></div>
+        <div class="hint" id="caseCredit" style="margin-top:4px;font-style:italic;display:none"></div>
+        <div style="margin-top:4px"><b>What to find:</b> <span class="hint" id="caseWant"></span></div>
+        <label style="display:block;margin-top:6px">Input values (edit, then apply)
+          <textarea id="caseVals" rows="6" style="width:100%;font-family:monospace;font-size:12px"></textarea></label>
+        <div class="btns"><button class="primary" id="caseApply">Apply values &amp; detect atoms</button></div>
+        <label style="display:block;margin-top:6px">My notes (kept in this browser)
+          <textarea id="caseNotes" rows="3" style="width:100%"></textarea></label>
+      </div>
+    </div>
+    <div class="hint">PNG / JPG / TIFF. You can also drag &amp; drop onto the viewer. Refresh the page to start over.</div>
+    <div class="two" style="margin-top:8px">
+      <label>Scale value (text)<input type="text" id="barNm" value="2 nm" style="width:100%" placeholder="e.g. 2 nm, 5 Å, 500 pm" title="The number printed next to the scale bar. Units: nm, Å, pm, µm (nm if omitted)."></label>
+      <label>Pixels per nm<input type="number" id="pxnm" value="" step="0.1" min="0" style="width:100%" placeholder="auto"></label>
+    </div>
+    <div class="btns">
+      <button class="primary" id="btnLine" title="Drag a line along the scale bar (zoom in for accuracy)">① Draw line on scale bar</button>
+      <button id="btnBar" title="Detect the white bar automatically instead">Auto-detect bar</button>
+      <button id="btnLineClear">Clear line</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="lineSnap" checked> Keep the line horizontal</label>
+    <div class="hint" id="barInfo">Manual calibration: ① draw a line over the scale bar (zoom with the wheel first), ② type its value above (e.g. “2 nm”). Or use auto-detect.</div>
+  </div></details>
+
+  <details open><summary><span class="n">1</span> Detect atoms</summary><div class="body" id="detectBody">
+    <label class="chk"><input type="checkbox" id="autoSp" checked> Lattice spacing: auto <span class="hint" id="spInfo"></span></label>
+    <div id="kd"></div>
+    <label class="chk"><input type="checkbox" id="maskBar" checked> Ignore scale bar &amp; its label</label>
+    <label class="chk"><input type="checkbox" id="invertImg"> Columns are dark (invert image)</label>
+    <label class="chk"><input type="checkbox" id="live" checked> Update while moving sliders</label>
+    <div class="btns">
+      <button class="primary" id="btnDetect">Detect atoms</button>
+      <button id="btnResetD">Reset knobs</button>
+    </div>
+  </div></details>
+
+  <details><summary><span class="n">2</span> Recover missed atoms</summary><div class="body" id="recoverBody">
+    <div class="hint">Local Fourier filtering finds faint atoms, then each candidate is checked against the raw image (z-score) so noise is rejected.</div>
+    <div id="kr"></div>
+    <label class="chk"><input type="checkbox" id="dropUnc" checked> Drop baseline atoms that fail the raw-image check</label>
+    <div class="btns">
+      <button class="primary" id="btnRecover">Run recovery</button>
+      <button id="btnClearRec">Clear recovery</button>
+      <button id="btnResetR">Reset knobs</button>
+    </div>
+  </div></details>
+
+  <details><summary><span class="n">3</span> Edit by hand</summary><div class="body">
+    <div class="seg" id="modeSeg">
+      <button data-m="view" class="on" title="V">Pan / zoom</button>
+      <button data-m="add" title="A">Add atom</button>
+      <button data-m="del" title="D">Delete atom</button>
+    </div>
+    <div class="hint">Add: click on an atom centre. Delete: click an atom (or right-click anywhere). Wheel = zoom, drag = pan. <kbd>Ctrl/⌘</kbd>+<kbd>Z</kbd> undo. Manual edits survive re-detection.</div>
+    <div class="btns"><button id="btnUndo">Undo</button><button id="btnClearEdits">Clear all edits</button></div>
+  </div></details>
+
+  <details><summary><span class="n">&#8736;</span> Measure angle</summary><div class="body">
+    <div class="btns"><button class="primary" id="btnAngle">Place 3 points</button><button id="btnAngleClear">Clear</button><button id="btnAngleCopy">Copy</button></div>
+    <div class="hint">Click <b>A</b>, then the corner <b>V</b>, then <b>B</b> (two lines meet at V). Zoom in for accuracy. <b>Drag any dot</b> to move it &mdash; the angle updates live (works in Pan mode too). Key: <kbd>M</kbd>.</div>
+    <pre id="angleOut" style="margin:8px 0 0;white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#ffe14d;background:#10151b;border:1px solid var(--line);border-radius:6px;padding:7px 9px">No angle yet.</pre>
+  </div></details>
+
+  <details><summary><span class="n">4</span> Save / load atom positions</summary><div class="body">
+    <div class="btns">
+      <button class="good" id="btnSaveAtoms">Download atoms CSV</button>
+      <button id="btnLoadCsv">Load atoms CSV…</button>
+    </div>
+    <input type="file" id="csvIn" accept=".csv,text/csv,.txt" hidden>
+    <div class="hint">CSV columns: x_px, y_px, x_nm, y_nm, source (0 detected, 1 recovered, 2 manual). Loading a CSV lets you view it on the image or on its own and run step 5 without re-detecting.</div>
+  </div></details>
+
+  <details><summary><span class="n">5</span> Find 2D defects</summary><div class="body" id="stackBody">
+    <div class="hint">Layers are found at the angle below (auto-fitted, or set by hand: the view rotates so the layers look horizontal; check they are level, then press Detect defects). Zigzag layer = hexagonal; straight = cubic. 1 zigzag layer = twin boundary, 2 = intrinsic SF, h-k-h = extrinsic SF, ≥3 = multilayer SF.</div>
+    <div class="two" style="margin-top:6px">
+      <label>Material (lattice constant)<select id="material" style="width:100%">
+        <option value="0.357">Ni-Cr-Fe alloy, a = 0.357 nm</option><option value="0.3524">Ni, a = 0.352 nm</option><option value="0.3615">Cu, a = 0.3615 nm</option>
+        <option value="0.405">Al, a = 0.405 nm</option><option value="0.408">Au, a = 0.408 nm</option><option value="0.409">Ag, a = 0.409 nm</option>
+        <option value="0.359">Austenitic steel, a = 0.359 nm</option><option value="custom">Custom…</option></select></label>
+      <label>Viewing direction<select id="zoneSel" style="width:100%"><option value="auto">Auto-detect</option><option value="<110>">&lt;110&gt; (layers edge-on)</option><option value="<111>">&lt;111&gt;</option><option value="<100>">&lt;100&gt;</option></select></label>
+    </div>
+    <div id="customA" style="display:none;margin-top:6px">Lattice constant <input type="number" id="aNum" step="0.001" min="0.2" max="0.7" value="0.357" style="width:90px"> nm</div>
+    <div class="btns"><button id="btnZone">Detect viewing direction</button></div>
+    <div id="zoneInfo" class="hint" style="margin-top:4px"></div>
+    <label class="chk"><input type="checkbox" id="autoTh" checked> Layer angle: auto (all directions) <span class="hint" id="thInfo"></span></label>
+    <div style="display:flex;align-items:center;gap:8px;margin:7px 0 0"><span>Layer angle</span><input type="number" id="thNum" step="0.1" min="-90" max="90" value="0" style="width:84px"><span>&deg;</span><button id="thZero" title="Set 0 degrees">0&deg;</button><button id="thMinus" title="-0.25 degrees">&minus;</button><button id="thPlus" title="+0.25 degrees">+</button></div>
+    <label class="chk"><input type="checkbox" id="levelView" checked> Rotate the view by this angle (layers become horizontal)</label>
+    <label class="chk"><input type="checkbox" id="autoTune" checked> Auto-tune the other knobs <span class="hint" id="tuneInfo"></span></label>
+    <label class="chk"><input type="checkbox" id="autoPer" checked> In-row period: auto <span class="hint" id="perInfo"></span></label>
+    <div id="ks"></div>
+    <div id="angleList" class="hint" style="margin-top:6px"></div>
+    <div class="btns">
+      <button class="primary" id="btnStack">Detect defects</button>
+      <button id="btnAngles" title="Try every direction and list the best row directions">Scan all angles</button>
+      <button id="btnResetS">Reset knobs</button>
+      <button id="btnClearStack">Clear</button>
+    </div>
+    <div class="btns">
+      <button class="good" id="btnSaveLab">Download labelled atoms CSV</button>
+      <button class="good" id="btnSaveDef">Download defect table CSV</button>
+      <button class="good" id="btnSaveSp">Download spacings (.txt)</button>
+    </div>
+  </div></details>
+  <details><summary><span class="n">6</span> Boundaries &amp; dislocations <span class="hint">(straight boundary fit, Burgers circuits)</span></summary><div class="body" id="latBody">
+    <div class="hint">Uses the atoms above plus the material and viewing direction from step 5. Every atom gets a local lattice orientation and a misfit; domains, boundaries (coherent / incoherent twin, translation, low- and high-angle) and dislocations (Burgers circuits; stacking-fault ends in &lt;110&gt;) are derived from them.</div>
+    <div id="kl"></div>
+    <div class="btns"><button class="primary" id="btnLat">Find boundaries &amp; dislocations</button><button id="btnLatClear">Clear</button><button id="btnLatReset">Reset knobs</button></div>
+    <label class="chk"><input type="checkbox" id="showBnd" checked> Draw boundaries <span class="hint">(red coherent twin, magenta incoherent twin, cyan translation, lime low-angle, white general)</span></label>
+    <label class="chk"><input type="checkbox" id="hlAtoms" checked> Highlight the atoms of boundaries and dislocation cores <span class="hint">(filled rings in the boundary / dislocation colour)</span></label>
+    <label class="chk"><input type="checkbox" id="showDis" checked> Draw dislocations <span class="hint">(white rectangle = Burgers circuit, yellow &perp; = stacking-fault end)</span></label>
+    <label class="chk"><input type="checkbox" id="showCirc" checked> Draw the Burgers circuit M→N→O→P→M and b <span class="hint">(real crystal on the image; the perfect-crystal circuit with the closure failure Q→M = b is in the Dislocations tab)</span></label>
+    <div id="latInfo" class="hint" style="margin-top:6px"></div>
+    <div class="btns">
+      <button class="good" id="btnSaveBnd">Boundaries (.csv)</button><button class="good" id="btnSaveDis">Dislocations (.csv)</button><button class="good" id="btnSaveLat">Per-atom lattice map (.csv)</button>
+    </div>
+  </div></details>
+</aside>
+
+<main id="main">
+  <div id="toolbar">
+    <div class="grp"><span class="stat">Background</span>
+      <select id="bgSel">
+        <option value="original">TEM image</option>
+        <option value="bandpass">Band-pass (what step 1 sees)</option>
+        <option value="normalized">Normalised response</option>
+        <option value="bragg">Fourier-filtered (step 2)</option>
+        <option value="none">None (atoms only)</option>
+      </select>
+    </div>
+    <div class="grp"><span class="stat">Image</span><input type="range" id="imgAlpha" min="0" max="1" step="0.02" value="1" style="width:90px"></div>
+    <div class="sep"></div>
+    <div class="grp"><span class="stat">Atoms</span>
+      <select id="styleSel"><option value="ring">rings</option><option value="dot">dots</option><option value="sphere">spheres</option></select>
+      <input type="range" id="atomSize" min="0.05" max="0.7" step="0.01" value="0.22" style="width:90px" title="Atom size (× lattice spacing)">
+    </div>
+    <div class="grp"><span class="stat">Colour by</span>
+      <select id="colorSel"><option value="source">detection source</option><option value="defect">defect type</option><option value="single">single colour</option><option value="orientation">lattice orientation (V3)</option><option value="misfit">lattice misfit (V3)</option><option value="domain">domain (V3)</option></select>
+    </div>
+    <div class="sep"></div>
+    <div class="grp" id="catChecks">
+      <label class="chk" style="margin:0"><input type="checkbox" id="showRej"> rejected</label>
+      <label class="chk" style="margin:0"><input type="checkbox" id="showDrop"> dropped</label>
+    </div>
+    <div class="sep"></div>
+    <div class="grp"><button id="btnFit">Fit view</button><button id="btnPng" class="good">Export image…</button></div>
+  </div>
+
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="drop"><div style="font-size:18px;color:var(--text)">Drop a TEM image here</div><div>or use “Load image…” or pick a tutorial image in the left panel</div></div>
+    <div id="status">Ready</div>
+    <div id="legend" hidden></div>
+    <div id="coord"></div>
+  </div>
+
+  <div id="bottom">
+    <div id="bottomHead"><div class="stat" id="summary">No image loaded.</div><span class="tabs"><button id="tabPlanes" class="on">Defect planes</button><button id="tabSpacing">Spacings (text)</button><button id="tabBnd">Boundaries</button><button id="tabDis">Dislocations</button></span><button id="btnCollapse" title="Show / hide the panel">▾ hide</button></div>
+    <div id="spacingBar" class="stat" style="flex:none;font-size:12px;margin:2px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+    <div id="latBar" class="stat" style="flex:none;font-size:12px;margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+    <div id="defTable"></div>
+    <div id="bndTable" style="overflow:auto;flex:1;min-height:0;display:none"></div>
+    <div id="disTable" style="overflow:auto;flex:1;min-height:0;display:none"></div>
+    <div id="spacingBox"><textarea id="spacingTxt" readonly spellcheck="false" placeholder="Run “Detect defects” (step 5) to get the spacings between defect planes."></textarea>
+      <div id="spacingBtns"><button id="spCopy">Copy text</button><button class="good" id="spTxt">Download .txt</button><button class="good" id="spCsv">Download .csv</button></div></div>
+  </div>
+</main>
+</div>
+
+
+<div id="tip"></div>
+<div id="xmask"><div id="xdlg">
+  <div id="xctl">
+    <h2>Export image</h2>
+    <div class="hint">Saves just the part of the image you choose (in the original, unrotated orientation), at native pixel size (or bigger), with atoms drawn on top.</div>
+    <fieldset><legend>Region (image pixels)</legend>
+      <div class="g4">
+        <label>x from<input type="number" id="xx0" step="1"></label><label>x to<input type="number" id="xx1" step="1"></label>
+        <label>y from<input type="number" id="xy0" step="1"></label><label>y to<input type="number" id="xy1" step="1"></label>
+      </div>
+      <div class="btns"><button id="xFull">Full image</button><button id="xView">Current view</button><button id="xPick">Draw on image</button></div>
+      <div class="hint" id="xRegInfo"></div>
+    </fieldset>
+    <fieldset><legend>Content</legend>
+      <label class="chk"><input type="checkbox" id="xAtoms" checked> Draw atoms</label>
+      <div class="g4" style="margin-top:6px">
+        <label>Background<select id="xBg"><option value="viewer">as in viewer</option><option value="tem">TEM image</option><option value="dark">dark</option><option value="white">white</option></select></label>
+        <label>Atom style<select id="xStyle"><option value="viewer">as in viewer</option><option value="ring">rings</option><option value="dot">dots</option><option value="sphere">spheres</option></select></label>
+      </div>
+      <label class="row" style="margin-top:8px"><span class="t">Atom size</span><span class="v" id="xSizeV"></span><input type="range" id="xSize" min="0.05" max="0.7" step="0.01"></label>
+      <label class="chk"><input type="checkbox" id="xLegend"> Legend (colour key)</label>
+      <label class="chk"><input type="checkbox" id="xAngle"> Draw angle measurement</label>
+    </fieldset>
+    <fieldset><legend>Scale bar</legend>
+      <label class="chk" style="margin-top:0"><input type="checkbox" id="xBar" checked> Show scale bar</label>
+      <div class="g4" style="margin-top:6px">
+        <label>Length (nm, blank = auto)<input type="number" id="xBarNm" step="0.5" min="0" placeholder="auto"></label>
+        <label>Colour<select id="xBarCol"><option value="white">white</option><option value="black">black</option></select></label>
+        <label>Position<select id="xBarPos"><option value="bl">bottom-left</option><option value="br">bottom-right</option><option value="tl">top-left</option><option value="tr">top-right</option></select></label>
+        <label>Output size<select id="xScale"><option value="1">1× (native)</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select></label>
+      </div>
+      <div class="hint" id="xBarWarn"></div>
+    </fieldset>
+    <div class="btns" id="xActions">
+      <button class="good" id="xSave">Download PNG</button>
+      <button id="xCsv">Atoms in region (CSV)</button>
+      <button id="xClose">Close</button>
+    </div>
+  </div>
+  <div id="xprev"><canvas id="xcv"></canvas><div id="xinfo"></div></div>
+</div></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const SRC_COL = {0:"#ff5252", 1:"#19e6e6", 2:"#a6ff3d"};
+const SRC_NAME = {0:"detected", 1:"recovered", 2:"manual"};
+const DEF_COL = {0:"#5b8bd9", 1:"#ff3030", 2:"#ffd21f", 3:"#ff8c1a", 4:"#d050ff", "-1":"#6b7280"};
+const DEF_NAME = {0:"bulk (cubic)", 1:"coherent twin boundary", 2:"intrinsic SF", 3:"extrinsic SF", 4:"multilayer SF", "-1":"undetermined"};
+
+// ---- knob definitions: key, label, min, max, step, tooltip ------------------------------------
+const KD = [
+ ["spacing_px","Lattice spacing (px)",4,120,0.5,"Typical distance between atom columns. Only used when 'auto' is off."],
+ ["smooth_f","Noise smoothing",0.05,0.5,0.01,"Gaussian blur that suppresses noise, in units of the lattice spacing. Raise for noisy images; too high merges neighbours."],
+ ["bg_f","Background removal",0.3,3,0.05,"Removes slow brightness changes (thickness, vignetting). Smaller removes more."],
+ ["norm_f","Local contrast window",1,8,0.25,"Boosts dim regions by normalising to local contrast (× spacing). Larger = gentler."],
+ ["thresh_rel","Threshold (relative)",0,0.6,0.01,"Minimum peak height as a fraction of the strongest peak. Lower finds fainter atoms, but also noise."],
+ ["thresh_abs","Threshold (offset)",0,2,0.05,"Added to the relative threshold, in local-contrast units."],
+ ["min_dist_f","Min. atom distance",0.2,0.9,0.01,"Closest allowed pair of atoms (× spacing). Lower to split touching atoms."],
+ ["border_f","Edge margin",0,1.5,0.05,"Ignore peaks this close to the image border (× spacing)."],
+ ["refine_f","Sub-pixel radius",0.1,0.8,0.02,"Radius of the centre-of-mass refinement (× spacing)."],
+ ["min_nb","Min. neighbours",0,6,1,"Remove isolated peaks (noise, vacuum): a real atom has this many neighbours nearby. 0 = off."],
+ ["nb_radius_f","Neighbour radius",1,3,0.05,"How far (× spacing) to look for neighbours."],
+];
+const KR = [
+ ["win_sp","Filter window (× spacing)",2.5,10,0.5,"Size of the local Fourier window. Small adapts to changing orientation, large averages more."],
+ ["n_spots","Fourier spots kept",4,40,1,"How many strongest lattice spots to keep per window."],
+ ["spot_sigma","Spot width",0.6,3,0.1,"Width of the Fourier mask around each spot."],
+ ["rel_thr","Spot threshold",0.01,0.4,0.01,"Weakest spot (fraction of the strongest) still counted as lattice."],
+ ["pk_thr","Peak threshold",0,1.5,0.05,"Minimum normalised height for candidate atoms on the filtered image."],
+ ["pk_min_dist_f","Candidate min. distance",0.2,0.9,0.01,"Closest allowed candidates (× spacing)."],
+ ["zmin","Evidence z-score ≥",0,8,0.25,"A candidate must stand out of the raw image by this many noise sigmas. 3 rejects noise; lower accepts fainter atoms."],
+ ["dup_f","Duplicate distance",0.3,1,0.02,"Reject new atoms closer than this (× spacing) to an accepted one."],
+];
+const KS = [
+ ["conf","Sign confidence",0.05,0.9,0.01,"How consistent the local shift direction must be before a layer is called cubic/hexagonal. Higher = fewer, safer calls."],
+ ["sig_p","Smoothing along layer (periods)",0.5,6,0.25,"Averaging length for the shift direction along a layer."],
+ ["min_abs","Min. shift (× period)",0,0.3,0.01,"Ignore shifts smaller than this (ambiguous)."],
+ ["min_len","Min. atoms per defect",1,30,1,"A defect must be seen on at least this many neighbouring atoms in its layer, otherwise it is 'undetermined'."],
+ ["extent_p","Extent window (periods)",2,15,0.5,"Distance window used by the minimum-atoms test."],
+ ["gap_p","Gap fill (periods)",0,8,0.5,"Fill undetermined atoms between two atoms of the same defect closer than this."],
+ ["deg_poly","Layer bending (poly. degree)",0,6,1,"Allows layers to bend slightly across the image. 0 = perfectly straight."],
+ ["min_plane_atoms","Min. atoms in table entry",3,60,1,"Smallest defect plane listed in the table."],
+ ["theta","Layer angle (°)",-90,90,0.25,"Manual layer angle if 'auto' is off."],
+ ["period_px","In-row period (px)",4,120,0.5,"Manual in-row atom period if 'auto' is off."],
+];
+let DEF = {};
+
+const S = {
+  rot:0, angle:[], autoFit:true, scaleLine:null, calSource:"auto",
+  sid:null, w:0, h:0, imgEl:null, bgEl:null, bgKind:"original", name:"image",
+  pxnm:0, spacing:0, bar:null,
+  auto:[], rejected:[], dropped:[], manualAdd:[], manualDel:[], undo:[],
+  atoms:[], labels:null, layers:null, defects:[], names:DEF_NAME, imported:false,
+  view:{s:1,tx:0,ty:0}, mode:"view", hover:null, highlight:null, req:0
+};
+
+// ---- build sliders ---------------------------------------------------------------------------------
+const HELP = {
+ // 1 Detect atoms
+ spacing_px:"Distance between neighbouring atoms, in pixels. Normally measured automatically. Untick 'auto' to type your own value, for example if the automatic one looks wrong.",
+ smooth_f:"How much the image is blurred to hide noise. Higher = smoother, but atoms that are close can merge. Lower = keeps detail, but noise can create false atoms.",
+ bg_f:"Removes slow brightness changes across the image (thick and thin regions). Smaller = removes more, but can weaken the atoms. Larger = keeps more of the uneven background.",
+ norm_f:"Evens out dark and bright areas by comparing each spot with its surroundings, so atoms in dim regions are found too. Smaller = stronger evening-out.",
+ thresh_rel:"How strong a spot must be to count as an atom, compared with the strongest spot. Lower finds fainter atoms but also noise. Higher keeps only clear atoms.",
+ thresh_abs:"A fixed amount added to the strength cut-off. Raise it to get rid of weak false atoms everywhere; lower it to accept weaker atoms.",
+ min_dist_f:"The closest two atoms are allowed to be, as a fraction of the atom spacing. Lower lets very close atoms stay separate; higher merges close spots into one.",
+ border_f:"Ignore atoms this close to the image edge (measured in atom spacings). Atoms at the edge are often cut off and unreliable.",
+ refine_f:"Size of the area used to find each atom's exact centre. Bigger = smoother but can be pulled toward neighbours. Smaller = follows the atom closely.",
+ min_nb:"An atom must have at least this many neighbours nearby, otherwise it is treated as noise and removed. 0 turns this rule off.",
+ nb_radius_f:"How far to look for neighbours (in atom spacings) when applying the minimum-neighbours rule.",
+ // 2 Recovery
+ win_sp:"Size of the small windows used to clean up the lattice, in atom spacings. Small windows follow bending or rotating lattices. Large windows average more and are steadier.",
+ n_spots:"How many of the strongest repeating patterns to keep in each window. More keeps more detail (and more noise); fewer gives a cleaner but simpler lattice.",
+ spot_sigma:"Width of the filter around each kept pattern. Wider tolerates a slowly changing lattice; narrower is stricter.",
+ rel_thr:"How strong a repeating pattern must be, compared with the strongest one, to be kept. Lower keeps weaker patterns.",
+ pk_thr:"How strong a spot on the cleaned image must be to become a candidate atom. Lower gives more candidates.",
+ pk_min_dist_f:"The closest two candidate atoms are allowed to be, in atom spacings.",
+ zmin:"A candidate must stand out from the noise in the ORIGINAL image by this much. 3 rejects most noise. Lower accepts fainter atoms but risks false ones.",
+ dup_f:"New atoms closer than this (in atom spacings) to an atom that is already accepted are thrown away as duplicates.",
+ // 5 Defects
+ conf:"How sure the program must be about the left/right shift direction before calling a layer cubic or hexagonal. Higher = fewer but safer calls. Lower = more calls but more mistakes.",
+ sig_p:"Distance along the layer (in atom spacings) over which the shift direction is averaged. Larger smooths out noise but blurs short defects.",
+ min_abs:"Ignore sideways shifts smaller than this fraction of the atom spacing, because they are too small to tell left from right.",
+ min_len:"A defect must be seen on at least this many neighbouring atoms in its layer. Raise to remove short false defects; lower to keep short ones.",
+ extent_p:"How far along the layer (in atom spacings) the program looks when it counts atoms for the minimum-atoms rule.",
+ gap_p:"Fills small holes in a defect line: unclear atoms between two atoms of the same defect that are closer than this (in atom spacings) get that defect's label.",
+ deg_poly:"Lets the layers bend smoothly across the image. 0 = perfectly straight layers. 3 allows gentle curves. Higher follows more bending.",
+ min_plane_atoms:"Smallest number of atoms a defect line needs to be listed in the table and used for spacings. Raise it to hide small fragments.",
+ theta:"Angle of the {111} layers. When you change it, the view rotates so the layers look horizontal. Rotate until the layers are level (the sign matters), then press Detect defects.",
+ period_px:"Distance between neighbouring atoms along a layer, in pixels. Normally found automatically; untick 'auto' to type it yourself.",
+ // checkboxes
+ autoSp:"Measure the atom spacing automatically from the image. Untick to set it yourself with the slider.",
+ maskBar:"Hide the scale bar and its label from the atom search so they are not mistaken for atoms.",
+ invertImg:"Tick this when the atomic columns appear DARK (common in bright-field STEM and some HRTEM images). The image is inverted for the analysis only; the picture you see and the scale bar are unchanged.",
+ live:"Redo the detection automatically while you move the sliders. Untick if it feels slow, then press Detect atoms yourself.",
+ dropUnc:"Remove first-pass atoms that are not supported by the original image, so weak or false atoms are cleaned out. If more than 5 % would be removed, the image is too noisy for this test and all first-pass atoms are kept (V7). Untick to always keep them.",
+ autoTh:"Find the layer angle automatically by trying every direction (the sharpest rows win; near-horizontal is preferred when nearly as sharp). Untick to set it by hand.",
+ material:"The material's lattice constant. Used to check that the measured {111} spacing fits the material; a big mismatch usually means a wrong scale (the app then suggests the right px/nm).",
+ zoneSel:"The crystal direction the beam looks along. Auto-detect finds it from the atom pattern (<110>: two {111} directions 70.5 deg apart; <111>: six-fold; <100>: four-fold). Stacking faults and coherent twins can only be seen in <110>; in other views the defect step is stopped unless you set <110> by hand.",
+ autoTune:"When on, the in-row period, minimum shift and minimum atom counts are estimated from the data at the current angle, and the sliders move to those values. This also happens as soon as you set the angle by hand. Untick to keep your own values.",
+ autoPer:"Find the in-row atom spacing automatically. Untick to set it by hand.",
+ levelView:"Rotate the picture so the layers look horizontal. Handy to check that the angle is right. Only changes what you see, not the data.",
+ lineSnap:"Keep the scale-bar line perfectly horizontal while you drag it."
+};
+const qBtn = key => { const q=document.createElement("span"); q.className="q"; q.tabIndex=0; q.textContent="?"; q.dataset.help=key; q.setAttribute("role","note"); q.setAttribute("aria-label","What does this do?"); return q; };
+function addHelp(id){ const el=document.getElementById(id); if(!el||!HELP[id]) return; const lab=el.closest("label"); if(lab && !lab.querySelector(".q")) lab.appendChild(qBtn(id)); }
+// one shared tooltip for every "?" button
+(function(){
+  const tip=document.getElementById("tip"); let cur=null;
+  const show=q=>{ const txt=HELP[q.dataset.help]; if(!txt) return; cur=q; tip.textContent=txt; tip.style.display="block";
+    const r=q.getBoundingClientRect(), tw=tip.offsetWidth, th=tip.offsetHeight;
+    let x=r.right+10; if(x+tw>innerWidth-8) x=Math.max(8,r.left-tw-10);
+    let y=Math.min(Math.max(8,r.top-6),innerHeight-th-8); tip.style.left=x+"px"; tip.style.top=y+"px"; };
+  const hide=()=>{ tip.style.display="none"; cur=null; };
+  document.addEventListener("mouseover",e=>{ const q=e.target.closest&&e.target.closest(".q"); if(q) show(q); });
+  document.addEventListener("mouseout",e=>{ const q=e.target.closest&&e.target.closest(".q"); if(q&&!q.contains(e.relatedTarget)) hide(); });
+  document.addEventListener("focusin",e=>{ const q=e.target.closest&&e.target.closest(".q"); if(q) show(q); });
+  document.addEventListener("focusout",e=>{ if(e.target.closest&&e.target.closest(".q")) hide(); });
+  document.addEventListener("mousedown",e=>{ if(e.target.closest&&e.target.closest(".q")) e.preventDefault(); },true);   // do not move the slider/checkbox
+  document.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest(".q")){ e.preventDefault(); e.stopPropagation(); } },true);
+  window.addEventListener("scroll",hide,true);
+})();
+function buildKnobs(host, list, vals, onchange){
+  host.innerHTML = "";
+  for (const [k,label,mn,mx,st,tip] of list){
+    const row = document.createElement("label"); row.className="row";
+    row.innerHTML = `<span class="t">${label}</span><span class="v" id="v_${k}"></span><input type="range" id="k_${k}" min="${mn}" max="${mx}" step="${st}">`;
+    host.appendChild(row);
+    row.querySelector(".t").appendChild(qBtn(k));
+    const inp = row.querySelector("input"), out = row.querySelector(".v");
+    inp.value = vals[k] ?? mn; out.textContent = (+inp.value).toString();
+    inp.addEventListener("input", () => { out.textContent = (+inp.value).toString(); onchange(k); });
+  }
+}
+function readKnobs(list){ const o={}; for (const [k] of list){ const e=$("#k_"+k); if(e) o[k]=+e.value; } return o; }
+function setKnobs(list, vals){ for (const [k] of list){ const e=$("#k_"+k); if(e && vals[k]!==undefined){ e.value=vals[k]; $("#v_"+k).textContent=(+e.value).toString(); } } }
+
+// ---- helpers ---------------------------------------------------------------------------------------------
+function status(msg, kind=""){ const e=$("#status"); e.textContent=msg; e.className=kind; }
+async function api(path, body, method="POST"){
+  const r = await fetch(path, {method, headers: body?{"Content-Type":"application/json"}:{}, body: body?JSON.stringify(body):undefined});
+  if(!r.ok){ let t=await r.text(); const m=t.match(/<p>(.*?)<\/p>/s); throw new Error(m?m[1]:t.slice(0,200)); }
+  return r.json();
+}
+function download(name, text, type="text/csv"){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function baseName(){ return (S.name||"image").replace(/\.[^.]+$/,""); }
+function detectParams(){
+  const p = readKnobs(KD); p.mask_bar = $("#maskBar").checked?1:0; p.invert = $("#invertImg").checked?1:0;
+  p.refine = 1;
+  if ($("#autoSp").checked) p.spacing_px = 0;
+  return p;
+}
+function recoverParams(){ const p=readKnobs(KR); p.drop_unconfirmed=$("#dropUnc").checked?1:0; return p; }
+function stackParams(){
+  const p = readKnobs(KS);
+  p.theta = $("#autoTh").checked ? null : p.theta;
+  p.period_px = $("#autoPer").checked ? null : p.period_px;
+  p.tune = $("#autoTune").checked;
+  return p;
+}
+
+// ---- atoms assembly ----------------------------------------------------------------------------------
+function rebuildAtoms(){
+  const r = 0.4*(S.spacing||20);
+  const del = S.manualDel;
+  const keep = S.auto.filter(a => !del.some(d => Math.hypot(a.x-d[0], a.y-d[1]) < r));
+  S.atoms = keep.concat(S.manualAdd.map(p=>({x:p[0],y:p[1],src:2})));
+  const sig = atomSig();
+  if (S.lat && S.lat.sig !== sig){ S.lat=null; renderLat(); }
+  if (S.labels && S.stash && S.stash.sig !== sig){ S.labels=null; S.layers=null; S.defects=[]; S.twin=null; renderTable(); note("Atoms changed — defect result cleared, run step 5 again (undo restores it)."); }
+  else if (!S.labels && S.stash && S.stash.sig === sig){ S.labels=S.stash.labels; S.layers=S.stash.layers; S.defects=S.stash.defects; S.twin=S.stash.twin||null; renderTable(); }
+  draw(); renderSummary();
+}
+let noteTimer=null; function note(m){ status(m,""); clearTimeout(noteTimer); noteTimer=setTimeout(()=>status("Ready"),4000); }
+
+function atomSig(){ let a=0,b=0; for(const t of S.atoms){ a+=t.x; b+=t.y; } return S.atoms.length+":"+a.toFixed(2)+":"+b.toFixed(2); }
+
+
+// ---- scale calibration (text value + hand-drawn line) --------------------------------------------------------------
+function parseScale(t){
+  const m=String(t||"").trim().match(/^([0-9]*\.?[0-9]+)\s*(nm|nanometers?|å|angstroms?|ang|a|pm|picometers?|µm|μm|um|micron|microns)?\.?$/i);
+  if(!m) return null; const v=parseFloat(m[1]); if(!(v>0)) return null;
+  const u=(m[2]||"nm").toLowerCase();
+  const f = (u==="å"||u==="a"||u==="ang"||u.startsWith("angstrom"))?0.1 : (u==="pm"||u.startsWith("pico"))?0.001 : (u==="um"||u==="µm"||u==="μm"||u.startsWith("micron"))?1000 : 1;
+  return v*f;
+}
+function scaleNm(){ return parseScale($("#barNm").value) || 2; }
+function lineLenPx(){ if(!S.scaleLine) return 0; const [a,b]=[S.scaleLine.a,S.scaleLine.b]; return Math.hypot(b[0]-a[0],b[1]-a[1]); }
+function maskRect(){
+  if(!S.scaleLine) return null; const [a,b]=[S.scaleLine.a,S.scaleLine.b], x0=Math.min(a[0],b[0]), x1=Math.max(a[0],b[0]), y=(a[1]+b[1])/2;
+  return [x0-25,y-75,x1+25,y+20];
+}
+function applyLineCalibration(){
+  const L=lineLenPx(), nm=parseScale($("#barNm").value);
+  if(L<3){ return; }
+  if(nm===null){ $("#barInfo").textContent=`Line = ${L.toFixed(1)} px. Now type the scale value above (e.g. “2 nm”).`; draw(); return; }
+  S.pxnm=L/nm; S.calSource="manual"; $("#pxnm").value=S.pxnm.toFixed(2); $("#pxnm").dataset.auto="0";
+  $("#barInfo").textContent=`Manual calibration: line ${L.toFixed(1)} px = ${$("#barNm").value.trim()} → ${S.pxnm.toFixed(2)} px/nm (${(1/S.pxnm*10).toFixed(4)} Å per pixel).`;
+  renderSummary(); draw(); scheduleDetect();
+}
+
+// ---- canvas / view -------------------------------------------------------------------------------------
+const cv=$("#cv"), ctx=cv.getContext("2d");
+let lastSize=null;
+function resize(){
+  const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1;
+  if(r.width<2||r.height<2) return;
+  if(S.w && (S.autoFit || !(S.view.s>0))) { lastSize=[r.width,r.height]; cv.width=Math.round(r.width*d); cv.height=Math.round(r.height*d); fit(); return; }   // still auto-fitted: refit
+  if(lastSize && S.w){ S.view.tx+=(r.width-lastSize[0])/2; S.view.ty+=(r.height-lastSize[1])/2; }   // user zoomed/panned: keep centre
+  lastSize=[r.width,r.height]; cv.width=Math.round(r.width*d); cv.height=Math.round(r.height*d); draw();
+}
+new ResizeObserver(resize).observe($("#stage"));    // canvas buffer always follows its box -> no stretching
+function fit(){
+  const r=cv.getBoundingClientRect(); if(!S.w || r.width<20 || r.height<20) return;   // never fit into an empty box
+  const c=Math.abs(Math.cos(S.rot||0)), sn=Math.abs(Math.sin(S.rot||0)), bw=S.w*c+S.h*sn, bh=S.w*sn+S.h*c;   // bounding box of the (rotated) image
+  const s=Math.min(r.width/bw, r.height/bh)*0.97;
+  S.view={s, tx:r.width/2-S.w/2*s, ty:r.height/2-S.h/2*s}; S.autoFit=true; draw();
+}
+// image -> screen. S.rot rotates the picture about its centre so that tilted layers appear horizontal
+const toScr = (x,y)=>{ const c=Math.cos(S.rot||0), sn=Math.sin(S.rot||0), cx=S.w/2, cy=S.h/2, dx=x-cx, dy=y-cy;
+  return [((dx*c+dy*sn)+cx)*S.view.s+S.view.tx, ((-dx*sn+dy*c)+cy)*S.view.s+S.view.ty]; };
+const toImg = (px,py)=>{ const c=Math.cos(S.rot||0), sn=Math.sin(S.rot||0), cx=S.w/2, cy=S.h/2, xr=(px-S.view.tx)/S.view.s-cx, yr=(py-S.view.ty)/S.view.s-cy;
+  return [xr*c-yr*sn+cx, xr*sn+yr*c+cy]; };
+function applyRot(){ const t=$("#levelView").checked ? (+$("#k_theta").value||0) : 0; S.rot=t*Math.PI/180; if(S.autoFit) fit(); else draw(); }
+function setTheta(v, manual){ v=Math.max(-90,Math.min(90,+v||0)); const e=$("#k_theta"); e.value=v; $("#v_theta").textContent=(+e.value).toString(); $("#thNum").value=(+v.toFixed(2));
+  if(manual){ $("#autoTh").checked=false; scheduleTune(); } applyRot(); }
+
+const spriteCache = new Map();
+function sprite(color, r){
+  const key=color+"|"+r; if(spriteCache.has(key)) return spriteCache.get(key);
+  const R=Math.max(2,Math.ceil(r)), c=document.createElement("canvas"); c.width=c.height=R*2+2;
+  const g=c.getContext("2d"), grd=g.createRadialGradient(R*0.8,R*0.7,R*0.1,R+1,R+1,R);
+  grd.addColorStop(0,"#ffffff"); grd.addColorStop(0.25,color); grd.addColorStop(1,shade(color,0.45));
+  g.fillStyle=grd; g.beginPath(); g.arc(R+1,R+1,R,0,6.2832); g.fill();
+  spriteCache.set(key,[c,R]); return [c,R];
+}
+function shade(hex,f){ if(hex[0]!=="#") return hex; const n=parseInt(hex.slice(1),16); const r=(n>>16&255)*f|0,g=(n>>8&255)*f|0,b=(n&255)*f|0; return `rgb(${r},${g},${b})`; }
+
+const DOM_COL=["#4da3ff","#ff9f43","#2ed573","#ff6b81","#a55eea","#eccc68","#1dd1a1","#ff7f50"];
+function atomColor(i){
+  const a=S.atoms[i], mode=$("#colorSel").value;
+  if (S.lat && (mode==="orientation"||mode==="misfit"||mode==="domain")){
+    const L=S.lat;
+    if (L.edge[i]) return "#555b66";
+    if (mode==="orientation") return `hsl(${Math.round(L.theta[i]/L.info.period*360)},85%,55%)`;
+    if (mode==="misfit"){ const t=Math.min(L.mis[i]/0.4,1); return `hsl(${Math.round((1-t)*240)},90%,50%)`; }
+    return L.domain[i]>=0 ? DOM_COL[L.domain[i]%DOM_COL.length] : (L.defect[i]?"#ffffff":"#8a8f98");
+  }
+  if (mode==="defect" && S.labels) return DEF_COL[S.labels[i]];
+  if (mode==="single") return "#5b8bd9";
+  return SRC_COL[a.src];
+}
+
+function draw(){
+  const d=window.devicePixelRatio||1, W=cv.width, H=cv.height;
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = "#0b0e12"; ctx.fillRect(0,0,W,H);
+  ctx.setTransform(d,0,0,d,0,0);
+  const v=S.view;
+  const bgOn = $("#bgSel").value!=="none";
+  if (S.w && bgOn){
+    const el = (S.bgKind!=="original" && S.bgEl && S.bgEl.complete) ? S.bgEl : S.imgEl;
+    if (el){ ctx.globalAlpha=+$("#imgAlpha").value; ctx.imageSmoothingEnabled = v.s<3;
+      ctx.save(); ctx.translate(v.tx+S.w/2*v.s, v.ty+S.h/2*v.s); ctx.rotate(-(S.rot||0)); ctx.drawImage(el, -S.w/2*v.s, -S.h/2*v.s, S.w*v.s, S.h*v.s); ctx.restore(); ctx.globalAlpha=1; }
+  } else if (S.w){ ctx.save(); ctx.translate(v.tx+S.w/2*v.s, v.ty+S.h/2*v.s); ctx.rotate(-(S.rot||0)); ctx.fillStyle="#101418"; ctx.fillRect(-S.w/2*v.s, -S.h/2*v.s, S.w*v.s, S.h*v.s); ctx.restore(); }
+  if(!S.w) return;
+  const sp = S.spacing||20, R = Math.max(1.5, $("#atomSize").value*sp*v.s), style=$("#styleSel").value;
+  // optional categories (rejected / dropped)
+  const extra = (pts,col)=>{ ctx.strokeStyle=col; ctx.lineWidth=1.2; for(const a of pts){ const [x,y]=toScr(a[0],a[1]); ctx.beginPath(); ctx.arc(x,y,R*0.9,0,6.2832); ctx.stroke(); } };
+  if ($("#showRej").checked) extra(S.rejected, "#ff4df0");
+  if ($("#showDrop").checked) extra(S.dropped, "#ffd21f");
+  const margin=R+2, vw=cv.width/d, vh=cv.height/d;
+  for (let i=0;i<S.atoms.length;i++){
+    const a=S.atoms[i], [x,y]=toScr(a.x,a.y);
+    if (x<-margin||y<-margin||x>vw+margin||y>vh+margin) continue;
+    const col=atomColor(i);
+    if (style==="sphere"){ const [c,r0]=sprite(col, R); ctx.drawImage(c, x-r0-1, y-r0-1); }
+    else if (style==="dot"){ ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,R*0.8,0,6.2832); ctx.fill(); }
+    else { ctx.strokeStyle=col; ctx.lineWidth=Math.max(1,Math.min(2.2,R/5)); ctx.beginPath(); ctx.arc(x,y,R,0,6.2832); ctx.stroke(); }
+  }
+  // highlight selected defect
+  if (S.highlight){
+    ctx.strokeStyle="#ffffff"; ctx.lineWidth=2.2;
+    for (const i of S.highlight){ const a=S.atoms[i]; if(!a) continue; const [x,y]=toScr(a.x,a.y); ctx.beginPath(); ctx.arc(x,y,R*1.35,0,6.2832); ctx.stroke(); }
+  }
+  if (S.hover!=null && S.atoms[S.hover]){ const a=S.atoms[S.hover],[x,y]=toScr(a.x,a.y); ctx.strokeStyle="#fff"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(x,y,R*1.25,0,6.2832); ctx.stroke(); }
+  if (S.scaleLine){ const [a,b]=toScr(...S.scaleLine.a), [c,d2]=toScr(...S.scaleLine.b); ctx.save(); ctx.strokeStyle="#7CFF4D"; ctx.fillStyle="#7CFF4D"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(a,b); ctx.lineTo(c,d2); ctx.stroke();
+    const tk=(x,y)=>{ ctx.beginPath(); ctx.moveTo(x,y-7); ctx.lineTo(x,y+7); ctx.stroke(); }; tk(a,b); tk(c,d2);
+    const L=lineLenPx(), nmv=parseScale($("#barNm").value); ctx.font="600 12px sans-serif"; ctx.textBaseline="bottom";
+    ctx.fillText(L.toFixed(1)+" px"+(nmv&&S.calSource==="manual"?"  =  "+$("#barNm").value.trim():""), Math.min(a,c)+4, Math.min(b,d2)-9); ctx.restore(); }
+  drawLat(ctx, q=>toScr(q[0],q[1]), 1, R);
+  if (S.angle && S.angle.length) drawAngle(ctx, q=>toScr(q[0],q[1]), 1);
+  if (S.rot){ ctx.save(); ctx.setLineDash([8,6]); ctx.strokeStyle="rgba(124,255,77,.45)"; ctx.lineWidth=1; const vw=cv.width/d, vh=cv.height/d;
+    for (let i=1;i<6;i++){ ctx.beginPath(); ctx.moveTo(0,vh*i/6); ctx.lineTo(vw,vh*i/6); ctx.stroke(); } ctx.restore();
+    ctx.save(); ctx.font="600 12px sans-serif"; ctx.fillStyle="#7CFF4D"; ctx.textBaseline="top"; ctx.fillText("view rotated by "+(S.rot*180/Math.PI).toFixed(2)+"\u00B0 (layer angle)", 14, 44); ctx.restore(); }
+  if (S.region && !S.rot){ const [a,b]=toScr(S.region[0],S.region[1]), [c,d2]=toScr(S.region[2],S.region[3]); ctx.save(); ctx.setLineDash([6,4]); ctx.strokeStyle="#ffd21f"; ctx.lineWidth=1.6; ctx.strokeRect(a,b,c-a,d2-b); ctx.restore(); }
+  // scale bar
+  if (S.pxnm>0){
+    const nm = niceLen(80/(S.view.s*S.pxnm)); const len=nm*S.pxnm*S.view.s;
+    ctx.fillStyle="#fff"; ctx.fillRect(14, vh-26, len, 4); ctx.font="12px sans-serif"; ctx.fillText(nm+" nm", 14, vh-32);
+  }
+}
+function niceLen(x){ const p=Math.pow(10,Math.floor(Math.log10(x))); const m=x/p; return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p; }
+
+// ---- legend / summary / table ------------------------------------------------------------------------------
+function renderLegend(){
+  const el=$("#legend"), mode=$("#colorSel").value; let h="";
+  if (S.lat && mode==="orientation"){ el.innerHTML=`<div>hue = lattice orientation (period ${S.lat.info.period}°)</div>`+S.lat.domains.map(d=>`<div><span class="dot" style="background:hsl(${Math.round(d.theta/S.lat.info.period*360)},85%,55%)"></span>domain ${d.id}: ${d.theta}° (${d.n_atoms})</div>`).join(""); el.hidden=false; return; }
+  if (S.lat && mode==="misfit"){ el.innerHTML='<div>blue = perfect lattice … red = misfit ≥ 0.4</div><div><span class="dot" style="background:#555b66"></span>edge atoms</div>'; el.hidden=false; return; }
+  if (S.lat && mode==="domain"){ el.innerHTML=S.lat.domains.map(d=>`<div><span class="dot" style="background:${DOM_COL[d.id%DOM_COL.length]}"></span>domain ${d.id}: ${d.theta}° (${d.n_atoms})</div>`).join("")+'<div><span class="dot" style="background:#fff"></span>boundary / misfit atoms</div>'; el.hidden=false; return; }
+  if (mode==="defect" && S.labels){
+    const c={}; S.labels.forEach(l=>c[l]=(c[l]||0)+1);
+    for (const k of [0,1,2,3,4,-1]) if (c[k]) h+=`<div><span class="dot" style="background:${DEF_COL[k]}"></span>${DEF_NAME[k]} (${c[k]})</div>`;
+  } else if (mode==="source"){
+    const c={}; S.atoms.forEach(a=>c[a.src]=(c[a.src]||0)+1);
+    for (const k of [0,1,2]) if (c[k]) h+=`<div><span class="dot" style="background:${SRC_COL[k]}"></span>${SRC_NAME[k]} (${c[k]})</div>`;
+    if ($("#showRej").checked) h+=`<div><span class="dot" style="background:#ff4df0"></span>rejected candidates (${S.rejected.length})</div>`;
+    if ($("#showDrop").checked) h+=`<div><span class="dot" style="background:#ffd21f"></span>dropped baseline (${S.dropped.length})</div>`;
+  }
+  el.innerHTML=h; el.hidden=!h;
+}
+function renderSummary(){
+  if(!S.w){ $("#summary").textContent="No image loaded."; return; }
+  const nm = S.pxnm>0 ? ` · ${(S.spacing/S.pxnm*10).toFixed(2)} Å lattice spacing` : "";
+  $("#summary").innerHTML = `<b>${S.name}</b> ${S.w}×${S.h}px · <b>${S.atoms.length}</b> atoms · spacing ${S.spacing?S.spacing.toFixed(1):"?"} px${nm}` +
+    (S.imported?" · <b>imported CSV</b>":"") + (S.manualAdd.length||S.manualDel.length?` · manual: +${S.manualAdd.length} / −${S.manualDel.length}`:"");
+  renderLegend();
+}
+function renderTable(){
+  renderSpacings();
+  const host=$("#defTable");
+  if(!S.defects.length){ host.innerHTML = S.labels? '<div class="stat">No defect planes found with these settings.</div>' : ""; return; }
+  let h='<table><thead><tr><th></th><th>#</th><th>Type</th><th>Layers</th><th>Atoms</th><th>x from–to (nm)</th><th>y position (nm)</th><th>Gap to previous (nm)</th></tr></thead><tbody>';
+  for (const d of S.defects) h+=`<tr class="def" data-id="${d.id}"><td><span class="dot" style="background:${DEF_COL[d.code]}"></span></td><td>${d.id}</td><td>${d.type}</td><td>${d.layers}</td><td>${d.n_atoms}</td><td>${d.x0_nm}–${d.x1_nm}</td><td>${d.y_nm}</td><td>${d.gap_nm??""}</td></tr>`;
+  host.innerHTML=h+"</tbody></table>";
+  host.querySelectorAll("tr.def").forEach(tr=>tr.addEventListener("click",()=>selectDefect(+tr.dataset.id)));
+}
+function selectDefect(id){
+  const d=S.defects.find(x=>x.id===id); if(!d||!S.labels) return;
+  const [l0,l1]=d.layers.split("-").map(Number);
+  const idx=[]; for(let i=0;i<S.atoms.length;i++) if(S.labels[i]===d.code && S.layers[i]>=l0 && S.layers[i]<=l1) idx.push(i);
+  S.highlight=idx; draw(); setTimeout(()=>{S.highlight=null; draw();},2500);
+}
+
+
+// ---- spacings between defect planes of the same type -------------------------------------------------------------------
+function spacingGroups(){
+  const by={}; S.defects.forEach(d=>(by[d.code]=by[d.code]||[]).push(d));
+  const groups=[]; for(const c of [2,3,4]) if(by[c]) groups.push({name:DEF_NAME[c],planes:by[c]});
+  const sf=S.defects.filter(d=>d.code>=2);
+  if(new Set(sf.map(d=>d.code)).size>1) groups.push({name:"ALL stacking faults (intrinsic + extrinsic + multilayer)",planes:sf});
+  if(new Set(S.defects.map(d=>d.code)).size>1) groups.push({name:"ALL planar defects (any type)",planes:S.defects});
+  return groups.map(g=>{
+    const pl=g.planes.slice().sort((a,b)=>a.y_nm-b.y_nm), c=d=>{ const [a,b]=d.layers.split("-").map(Number); return (a+b)/2; };
+    const sp=[]; for(let i=0;i+1<pl.length;i++) sp.push({from:pl[i].id,to:pl[i+1].id,nm:pl[i+1].y_nm-pl[i].y_nm,layers:c(pl[i+1])-c(pl[i]),y0:pl[i].y_nm,y1:pl[i+1].y_nm,t0:pl[i].type,t1:pl[i+1].type});
+    return {name:g.name,n:pl.length,sp};
+  });
+}
+function statsOf(v){ const n=v.length, m=v.reduce((a,b)=>a+b,0)/n, sd=n>1?Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/(n-1)):0; return {n,mean:m,sd,min:Math.min(...v),max:Math.max(...v)}; }
+function twinStats(){
+  if(!S.twin) return null;
+  const ok=S.twin.spacings.filter(x=>!x.uncertain), unc=S.twin.spacings.length-ok.length;
+  return {ok, unc, st: ok.length? statsOf(ok.map(x=>x.nm)) : null};
+}
+const bname=b=>`#${b.ids.join("+")} ${b.kind.startsWith("CTB")?b.kind:b.kind.split(" (")[0]+(b.kind.includes(" with adjacent ")?" with adjacent "+b.kind.split(" with adjacent ")[1]:"")}`;
+function twinText(){
+  if(!S.twin) return "";
+  const T=S.twin; let t="\nTWIN SPACING (coherent twin boundaries, by handedness rules)\n";
+  t+="  Rules: every hexagonal layer reverses the stacking direction (A->B->C vs A->C->B). Hexagonal layers that touch or are\n"+
+     "  separated by one cubic layer form one defect. Odd number of hexagonal layers = twin boundary (1 = CTB, 3, 5 = thick twin\n"+
+     "  boundary); even number (ISF, ESF, even MSF) = fault, no handedness change. A twin spacing is the centre-to-centre distance\n"+
+     "  between consecutive twin boundaries; faults inside are allowed, an odd defect in between splits it. A boundary with a fault\n"+
+     "  touching it is placed at its odd member. Spacings with a mostly undetermined layer in between are UNCERTAIN and left out\n"+
+     "  of the statistics.\n";
+  t+=`  Twin boundaries (${T.boundaries.length}): `+(T.boundaries.map(b=>`${bname(b)} @ ${b.y_nm.toFixed(2)} nm`).join(" | ")||"none")+"\n";
+  if(T.ctb_not_boundary.length) t+="  Not twin boundaries (CTB merged into an even defect): "+T.ctb_not_boundary.map(b=>`#${b.ids.join("+")} (${b.n_h} hexagonal layers)`).join(", ")+"\n";
+  if(!T.spacings.length){ t+="  (need at least 2 twin boundaries)\n"; return t; }
+  T.spacings.forEach((x,i)=>{
+    const f=x.faults_inside.length? "   faults inside: "+x.faults_inside.map(g=>`#${g.ids.join("+")} ${g.types.join("+")}`).join(", ") : "";
+    const u=x.uncertain? `   UNCERTAIN (${x.no_overlap?"boundaries do not overlap laterally":Math.round(x.worst_undetermined*100)+"% of a layer in between undetermined"})` : "";
+    t+=`  ${String(i+1).padStart(2)}: ${bname(x.a)} -> ${bname(x.b)}   ${x.nm.toFixed(2)} nm   (${x.layers.toFixed(1)} layers)${f}${u}\n`;
+  });
+  const ts=twinStats();
+  if(ts.st) t+=`  values (nm, certain only): ${ts.ok.map(x=>x.nm.toFixed(2)).join(", ")}\n  mean ${ts.st.mean.toFixed(2)} nm | std ${ts.st.sd.toFixed(2)} | min ${ts.st.min.toFixed(2)} | max ${ts.st.max.toFixed(2)} | n ${ts.st.n}`+(ts.unc?` | ${ts.unc} uncertain left out`:"")+"\n";
+  else t+=`  no certain spacings (${ts.unc} uncertain)\n`;
+  return t;
+}
+function spacingText(){
+  if(!S.defects.length) return "";
+  const src={manual:"manual line",auto:"auto-detected bar",typed:"typed value"}[S.calSource]||"";
+  let t=`DEFECT SPACINGS - ${S.name}\nscale: ${S.pxnm.toFixed(2)} px/nm (${src})\n`+
+        `Plane position = mean of its layers along the layer normal; "#" is the plane number in the Defect planes table.\n`+
+        (S.zone?`Viewing direction: ${S.zone.zone}${$("#zoneSel").value!=="auto"?" (set by hand: "+$("#zoneSel").value+")":" (auto)"}`+(S.zone.d_measured_nm?`, ${S.zone.key_planes} spacing ${S.zone.d_measured_nm.toFixed(3)} nm`+(S.zone.d_expected_nm?` vs ${S.zone.d_expected_nm.toFixed(3)} nm expected for a = ${latticeA()} nm`:""):"")+"\n":"");
+  t+=twinText();
+  t+="\nSTACKING-FAULT SPACINGS: distance between the centres of consecutive planes of the same type (other defects in between ignored).\n";
+  for(const g of spacingGroups()){
+    t+=`\n${g.name}: ${g.n} plane${g.n===1?"":"s"} -> ${g.sp.length} spacing${g.sp.length===1?"":"s"}\n`;
+    if(!g.sp.length){ t+="  (need at least 2 planes of this type)\n"; continue; }
+    g.sp.forEach((x,i)=>{ t+=`  ${String(i+1).padStart(2)}: #${x.from} -> #${x.to}   ${x.nm.toFixed(2)} nm   (${x.layers.toFixed(1)} layers)`+(x.t0!==x.t1?`   [${x.t0} -> ${x.t1}]`:"")+"\n"; });
+    const v=g.sp.map(x=>x.nm), st=statsOf(v);
+    t+=`  values (nm): ${v.map(x=>x.toFixed(2)).join(", ")}\n  mean ${st.mean.toFixed(2)} nm | std ${st.sd.toFixed(2)} | min ${st.min.toFixed(2)} | max ${st.max.toFixed(2)} | n ${st.n}\n`;
+  }
+  return t;
+}
+function spacingCsv(){
+  let t="type_group,index,from_plane,to_plane,y_from_nm,y_to_nm,spacing_nm,spacing_layers,faults_inside,uncertain\n";
+  if(S.twin) S.twin.spacings.forEach((x,i)=>{ t+=`"twin spacing (handedness rules)",${i+1},"${x.a.ids.join("+")}","${x.b.ids.join("+")}",${x.a.y_nm.toFixed(3)},${x.b.y_nm.toFixed(3)},${x.nm.toFixed(3)},${x.layers.toFixed(1)},"${x.faults_inside.map(g=>g.types.join("+")).join("; ")}",${x.uncertain?1:0}\n`; });
+  for(const g of spacingGroups()) g.sp.forEach((x,i)=>{ t+=`"${g.name}",${i+1},${x.from},${x.to},${x.y0.toFixed(3)},${x.y1.toFixed(3)},${x.nm.toFixed(3)},${x.layers.toFixed(1)},,\n`; });
+  return t;
+}
+function renderSpacingBar(){
+  const el=$("#spacingBar"); if(!S.labels||!S.defects.length){ el.textContent=""; return; }
+  const parts=[]; const ts=twinStats();
+  if(ts&&ts.st) parts.push(`Twin spacing ${ts.st.mean.toFixed(2)} ± ${ts.st.sd.toFixed(2)} nm (n=${ts.st.n}${ts.unc?`, ${ts.unc} uncertain`:""})`);
+  else if(S.twin) parts.push(`Twin spacing: ${S.twin.boundaries.length} boundar${S.twin.boundaries.length===1?"y":"ies"}, no spacing`);
+  for(const g of spacingGroups()){ if(!g.sp.length) continue; const st=statsOf(g.sp.map(x=>x.nm));
+    const short=g.name.startsWith("ALL stacking")?"all SF":g.name.startsWith("ALL planar")?"all defects":g.name.replace("intrinsic SF","ISF").replace("extrinsic SF","ESF").replace("multilayer SF","MSF");
+    parts.push(`${short} ${st.mean.toFixed(2)}${st.n>1?" ± "+st.sd.toFixed(2):""} nm (n=${st.n})`); }
+  el.textContent=parts.join("  ·  "); el.title=parts.join("\n");
+}
+function renderSpacings(){ $("#spacingTxt").value = spacingText(); renderSpacingBar(); }
+function setTab(t){ [["planes","tabPlanes"],["spacing","tabSpacing"],["bnd","tabBnd"],["dis","tabDis"]].forEach(([k,id])=>$("#"+id).classList.toggle("on",t===k)); $("#defTable").style.display=t==="planes"?"":"none"; $("#spacingBox").classList.toggle("on",t==="spacing"); $("#bndTable").style.display=t==="bnd"?"":"none"; $("#disTable").style.display=t==="dis"?"":"none"; }
+$("#tabPlanes").onclick=()=>setTab("planes"); $("#tabSpacing").onclick=()=>setTab("spacing"); $("#tabBnd").onclick=()=>setTab("bnd"); $("#tabDis").onclick=()=>setTab("dis");
+$("#spCopy").onclick=async()=>{ try{ await navigator.clipboard.writeText($("#spacingTxt").value); status("Spacings copied to clipboard"); }catch(e){ $("#spacingTxt").select(); document.execCommand("copy"); status("Spacings copied"); } };
+const saveSp=()=>{ if(!S.defects.length) return status("Run ‘Detect defects’ first.","err"); download(baseName()+"_defect_spacings.txt",spacingText(),"text/plain"); };
+$("#spTxt").onclick=saveSp; $("#btnSaveSp").onclick=saveSp;
+$("#spCsv").onclick=()=>{ if(!S.defects.length) return status("Run ‘Detect defects’ first.","err"); download(baseName()+"_defect_spacings.csv",spacingCsv()); };
+
+// ---- loading images ------------------------------------------------------------------------------------------------
+function resetState(){
+  Object.assign(S,{lat:null,zone:null,twin:null,angle:[],scaleLine:null,calSource:"auto",region:null,stash:null,auto:[],rejected:[],dropped:[],manualAdd:[],manualDel:[],undo:[],atoms:[],labels:null,layers:null,defects:[],imported:false,bgEl:null,bgKind:"original",hover:null,highlight:null});
+  ["xx0","xx1","xy0","xy1"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=""; });
+  $("#bgSel").value="original"; $("#defTable").innerHTML=""; renderTable();
+  $("#autoTh").checked=true; $("#thInfo").textContent="";                       // new image: layer angle back to auto, view not rotated
+  const e=$("#k_theta"); e.value=0; $("#v_theta").textContent="0"; $("#thNum").value=0; S.rot=0;
+}
+async function afterUpload(j, name, detect=true){
+  resetState();
+  S.sid=j.id; S.w=j.width; S.h=j.height; S.name=name; S.autoFit=true;
+  S.imgEl=new Image(); S.imgEl.onload=()=>{ fit(); };
+  S.imgEl.src="/api/image/"+j.id;
+  $("#drop").style.display="none";
+  S.pxnm=0; $("#pxnm").value="";
+  await findBar(true);
+  if(detect) await runDetect(true);
+}
+async function uploadFile(file){
+  try{
+    status("Uploading…","busy");
+    const r=await fetch("/api/upload?name="+encodeURIComponent(file.name),{method:"POST",body:file});
+    if(!r.ok) throw new Error((await r.text()).replace(/<[^>]+>/g," ").trim().slice(0,200));
+    await afterUpload(await r.json(), file.name);
+  }catch(e){ status("Upload failed: "+e.message,"err"); }
+}
+async function findBar(initial){
+  if(!S.sid) return;
+  try{
+    const j=await api("/api/scale/"+S.sid,{scale_nm:scaleNm()});
+    if(j.found){ S.bar=j.bbox;
+      if(S.calSource!=="manual" && (initial || !$("#pxnm").value || $("#pxnm").dataset.auto==="1")){ $("#pxnm").value=j.px_per_nm.toFixed(2); $("#pxnm").dataset.auto="1"; S.pxnm=j.px_per_nm; S.calSource="auto"; }
+      if(S.calSource!=="manual") $("#barInfo").textContent=`Auto-detected bar: ${j.len_px} px → ${j.px_per_nm.toFixed(2)} px/nm (assuming it is ${$("#barNm").value.trim()}). Check it, or draw the line yourself.`; }
+    else { S.bar=null; if(S.calSource!=="manual") $("#barInfo").textContent="No scale bar found automatically — draw a line over it (button above) or type pixels per nm."; }
+  }catch(e){ $("#barInfo").textContent="Scale bar search failed: "+e.message; }
+  renderSummary(); draw();
+}
+
+// ---- detection -----------------------------------------------------------------------------------------------------------------
+let detTimer=null;
+function scheduleDetect(){ if(!$("#live").checked||!S.sid) return; clearTimeout(detTimer); detTimer=setTimeout(()=>runDetect(false),350); schedulePreview(); }
+async function runDetect(first){
+  if(!S.sid) return;
+  const my=++S.req; status("Detecting…","busy");
+  try{
+    const j=await api("/api/detect/"+S.sid,{scale_nm:scaleNm(), mask_rect:maskRect(), detect:detectParams(), recover_on:false});
+    if(my!==S.req) return;
+    S.spacing=j.spacing; $("#spInfo").textContent="("+j.spacing.toFixed(1)+" px)";
+    if($("#autoSp").checked){ const e=$("#k_spacing_px"); e.value=j.spacing.toFixed(1); $("#v_spacing_px").textContent=(+e.value).toString(); }
+    S.auto=j.atoms.map(p=>({x:p[0],y:p[1],src:0})); S.rejected=[]; S.dropped=[]; S.imported=false;
+    rebuildAtoms(); status(`${S.atoms.length} atoms detected`); return true;
+  }catch(e){ if(my===S.req) status("Detect failed: "+e.message,"err"); }
+  return false;
+}
+async function runRecover(){
+  if(!S.sid) return; if(S.imported){ status("Recovery needs a fresh detection (not an imported CSV). Press ‘Detect atoms’ first.","err"); return; }
+  const my=++S.req; status("Recovering missed atoms… (a few seconds)","busy"); $("#btnRecover").disabled=true;
+  try{
+    const j=await api("/api/detect/"+S.sid,{scale_nm:scaleNm(), mask_rect:maskRect(), detect:detectParams(), recover:recoverParams(), recover_on:true});
+    if(my!==S.req) return;
+    S.spacing=j.spacing;
+    S.auto=j.base_kept.map(p=>({x:p[0],y:p[1],src:0})).concat(j.recovered.map(p=>({x:p[0],y:p[1],src:1})));
+    S.rejected=j.rejected; S.dropped=j.base_dropped; S.imported=false;
+    rebuildAtoms(); status(`Recovered ${j.recovered.length} atoms · rejected ${j.rejected.length} candidates · dropped ${j.base_dropped.length} weak baseline atoms`);
+  }catch(e){ if(my===S.req) status("Recovery failed: "+e.message,"err"); }
+  finally{ $("#btnRecover").disabled=false; }
+}
+let pvTimer=null;
+function schedulePreview(){ if(S.bgKind==="original"||!S.sid) return; clearTimeout(pvTimer); pvTimer=setTimeout(loadPreview,400); }
+function loadPreview(){
+  const k=$("#bgSel").value; S.bgKind=k; if(k==="original"||k==="none"||!S.sid){ draw(); return; }
+  const q=new URLSearchParams({detect:JSON.stringify(detectParams()),recover:JSON.stringify(recoverParams()),scale_nm:scaleNm(),mask_rect:JSON.stringify(maskRect()),t:Date.now()});
+  const im=new Image(); im.onload=()=>{ S.bgEl=im; draw(); }; im.src=`/api/preview/${S.sid}/${k}?${q}`;
+}
+
+
+// ---- auto-tune of the data-dependent step-5 knobs, and scan of all layer directions ----------------------------
+function applyTuned(t){
+  const set=(k,v)=>{ const e=$("#k_"+k); if(e){ e.value=v; $("#v_"+k).textContent=(+e.value).toString(); } };
+  set("min_abs",+t.min_abs.toFixed(3)); set("min_len",t.min_len); set("min_plane_atoms",t.min_plane_atoms);
+  if($("#autoPer").checked) set("period_px",+t.period_px.toFixed(1));
+  $("#tuneInfo").textContent=`(period ${t.period_px.toFixed(0)} px, min shift ${t.min_abs.toFixed(2)}, min atoms ${t.min_len}/${t.min_plane_atoms}; ${t.atoms_per_row.toFixed(0)} atoms per row)`;
+}
+let tuneTimer=null;
+function scheduleTune(){
+  if(!$("#autoTune").checked || $("#autoTh").checked || S.atoms.length<30) return;     // manual angle only; auto angle is tuned when Detect defects runs
+  clearTimeout(tuneTimer); tuneTimer=setTimeout(async()=>{
+    try{ $("#tuneInfo").textContent="(tuning…)"; const t=await api("/api/tune",{atoms:S.atoms.map(a=>[a.x,a.y]), theta:+$("#k_theta").value, deg_poly:+$("#k_deg_poly").value}); applyTuned(t); }
+    catch(e){ $("#tuneInfo").textContent="(tuning failed: "+e.message+")"; }
+  },500);
+}
+async function scanAngles(){
+  if(!S.atoms.length){ status("No atoms yet.","err"); return; }
+  if(!(S.pxnm>0)){ status("Set pixels per nm in step 0 first.","err"); return; }
+  status("Scanning all directions…","busy");
+  try{
+    const j=await api("/api/angles",{atoms:S.atoms.map(a=>[a.x,a.y]), px_per_nm:S.pxnm, top:5});
+    const host=$("#angleList"); host.innerHTML="<b>Row directions found</b> (click <i>use</i> to set the layer angle):";
+    j.candidates.forEach((c,i)=>{ const row=document.createElement("div"); row.style.cssText="display:flex;align-items:center;gap:6px;margin:4px 0;padding:4px 6px;border:1px solid var(--line);border-radius:6px";
+      row.innerHTML=`<b style="min-width:52px;color:var(--text)">${c.angle>0?"+":""}${c.angle.toFixed(1)}&deg;</b><span style="flex:1">rows ${c.row_spacing_nm.toFixed(3)} nm &middot; in-row ${c.in_row_nm.toFixed(3)} nm &middot; shift ~1/3: ${Math.round(c.band_third*100)}% &middot; ~1/2: ${Math.round(c.band_half*100)}% &middot; sharpness ${Math.round(c.sharpness_rel*100)}%</span>`;
+      const b=document.createElement("button"); b.textContent="use"; b.onclick=()=>{ setTheta(c.angle,true); }; row.appendChild(b); host.appendChild(row); });
+    const tip=document.createElement("div"); tip.textContent="{111} rows: spacing about 0.206 nm and shift near 1/3. {002} rows: spacing 0.178 nm and shift 1/2."; host.appendChild(tip);
+    status(`${j.candidates.length} row directions found`);
+  }catch(e){ status("Scan failed: "+e.message,"err"); }
+}
+
+
+// ---- viewing direction (FCC zone axis) ----------------------------------------------------------------------------
+function latticeA(){ const v=$("#material").value; return v==="custom" ? (+$("#aNum").value||null) : +v; }
+const ZONE_NOTE={"<110>":"{111} layers edge-on: stacking faults and coherent twins can be analysed",
+  "<111>":"{111} layers are NOT edge-on: stacking faults and coherent twins cannot be seen in this view",
+  "<100>":"{111} layers are NOT edge-on: stacking faults and coherent twins cannot be seen in this view",
+  "unknown":"not recognised as FCC <110>, <111> or <100>: stacking analysis is not reliable"};
+function showZone(z){
+  const el=$("#zoneInfo"); if(!z){ el.innerHTML=""; return; }
+  let h=`<b style="color:var(--text)">${z.zone}</b>`+(z.zone!=="unknown"?` (match ${Math.round(z.confidence*100)}%)`:"")+` — ${ZONE_NOTE[z.zone]}.`;
+  if(z.d_measured_nm) h+=`<br>${z.key_planes} spacing ${z.d_measured_nm.toFixed(3)} nm`+(z.d_expected_nm?` (expected ${z.d_expected_nm.toFixed(3)} nm, ${z.deviation_pct>0?"+":""}${z.deviation_pct}%)`:"");
+  if(z.scale_warning) h+=`<br><span style="color:var(--warn)">Scale or material mismatch: ${z.suggested_px_per_nm} px/nm would match this material.</span> <button id="useSugPx">use ${z.suggested_px_per_nm} px/nm</button>`;
+  if(z.layer_angles&&z.layer_angles.length) h+=`<br>{111} layer directions: `+z.layer_angles.map(t=>`<button class="useTh" data-t="${t}">${t>0?"+":""}${t.toFixed(1)}&deg;</button>`).join(" ")+` <span>(click to use)</span>`;
+  el.innerHTML=h;
+  el.querySelectorAll(".useTh").forEach(b=>b.onclick=()=>setTheta(+b.dataset.t,true));
+  const u=el.querySelector("#useSugPx"); if(u) u.onclick=()=>{ const v=z.suggested_px_per_nm; $("#pxnm").value=v; $("#pxnm").dataset.auto="0"; S.calSource="typed"; S.pxnm=v; renderSummary(); draw(); detectZone(); };
+}
+async function detectZone(){
+  if(!S.atoms.length){ status("No atoms yet.","err"); return null; }
+  if(!(S.pxnm>0)){ status("Set pixels per nm in step 0 first.","err"); return null; }
+  try{ const z=await api("/api/zone",{atoms:S.atoms.map(a=>[a.x,a.y]), px_per_nm:S.pxnm, a_nm:latticeA()}); S.zone=z; showZone(z);
+       status(`Viewing direction: ${z.zone}`+(z.scale_warning?" (scale or material mismatch)":"")); return z; }
+  catch(e){ status("Viewing-direction check failed: "+e.message,"err"); return null; }
+}
+
+
+// ======================= V3: boundaries & dislocations (local lattice analysis) =======================================
+const KL=[["mis_thr","Misfit threshold",0.05,0.5,0.01],["dom_tol","Orientation tolerance (°)",1,15,0.5],["min_domain","Min. atoms per domain",5,200,1],["bnd_len","Min. boundary length (× atom spacing)",1.5,12,0.5]];
+const KLD={mis_thr:0.18,dom_tol:6,min_domain:12,bnd_len:3};
+Object.assign(HELP,{
+ mis_thr:"How badly an atom's neighbours may deviate from the perfect lattice (as a fraction of the nearest-neighbour distance) before the atom counts as part of a defect or boundary. Lower finds more, but noisy atoms start to appear.",
+ dom_tol:"Two neighbouring atoms belong to the same grain/domain if their lattice orientations differ by less than this many degrees.",
+ min_domain:"Smallest number of atoms for a region of one orientation to be called a domain. Smaller regions are treated as part of a boundary or defect.",
+ bnd_len:"Shortest boundary to report, in units of the atom spacing. Short strips of misfit atoms (point defects, noise) are not boundaries."});
+const BND_COL=c=>c.startsWith("coherent")?"#ff3030":c.startsWith("incoherent twin")?"#ff00ff":c.startsWith("twin boundary, inclined")?"#ff8cff":c.startsWith("incoherent boundary, translation")?"#00e5ff":c.startsWith("low-angle")?"#7CFF4D":c.startsWith("boundary (one")?"#aaaaaa":"#ffffff";
+function distSeg(px,py,p0,p1){ const dx=p1[0]-p0[0],dy=p1[1]-p0[1],l2=dx*dx+dy*dy||1; let t=((px-p0[0])*dx+(py-p0[1])*dy)/l2; t=Math.max(0,Math.min(1,t)); return Math.hypot(px-(p0[0]+t*dx),py-(p0[1]+t*dy)); }
+function drawLat(g,map,sc,R){
+  const L=S.lat; if(!L) return; R=R||6; g.save(); g.lineCap="round"; g.font=`700 ${Math.round(12*sc)}px sans-serif`; g.textBaseline="middle";
+  const showB=$("#showBnd").checked, showD=$("#showDis").checked, hl=$("#hlAtoms")?$("#hlAtoms").checked:true;
+  const mp=(x,y)=>map([x,y]), rad=(x,y,pxr)=>{ const a=mp(x,y),b=mp(x+pxr,y); return Math.hypot(b[0]-a[0],b[1]-a[1]); };
+  const nmpx=S.pxnm>0?S.pxnm:20, sp=S.spacing||20;
+  const DCOL=d=>d.source==="Burgers circuit"?"#7CFF4D":"#ffe14d";
+  // atoms: boundary atoms in the colour of the nearest boundary, atoms around each dislocation core
+  if(hl && L.defect && L.defect.length===S.atoms.length){
+    if(showB){
+      for(let i=0;i<S.atoms.length;i++){
+        if(!(L.defect[i]||L.contact[i])||L.edge[i]) continue; const a=S.atoms[i]; let best=3*sp,col=null;
+        for(const b of L.boundaries){ const d=distSeg(a.x,a.y,b.p0,b.p1); if(d<best){ best=d; col=BND_COL(b.cls); } }
+        if(!col) continue; const [x,y]=mp(a.x,a.y);
+        g.beginPath(); g.arc(x,y,R*1.3,0,6.2832); g.fillStyle=col; g.globalAlpha=.40; g.fill(); g.globalAlpha=1; g.lineWidth=Math.max(1.6,R/4); g.strokeStyle=col; g.stroke();
+      }
+    }
+    if(showD) L.dislocations.forEach(d=>{
+      if(withCirc(d)) return;                                                   // the circuit alone marks this core
+      const col=DCOL(d), r=0.5*nmpx;
+      for(let i=0;i<S.atoms.length;i++){ const a=S.atoms[i]; if(Math.hypot(a.x-d.x,a.y-d.y)>r) continue; const [x,y]=mp(a.x,a.y);
+        g.beginPath(); g.arc(x,y,R*1.35,0,6.2832); g.fillStyle=col; g.globalAlpha=.45; g.fill(); g.globalAlpha=1; g.lineWidth=Math.max(2,R/3); g.strokeStyle=col; g.stroke(); }
+    });
+  }
+  if(showB) L.boundaries.forEach(b=>{
+    const [x0,y0]=mp(...b.p0),[x1,y1]=mp(...b.p1); g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y1); g.lineWidth=6*sc; g.strokeStyle="rgba(0,0,0,.65)"; g.stroke();
+    g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y1); g.lineWidth=3.4*sc; g.strokeStyle=BND_COL(b.cls); g.stroke();
+    const mx=(x0+x1)/2,my=(y0+y1)/2; g.lineWidth=3.5*sc; g.strokeStyle="rgba(0,0,0,.85)"; g.fillStyle="#fff"; g.textAlign="center"; g.strokeText("B"+b.id,mx,my-11*sc); g.fillText("B"+b.id,mx,my-11*sc); });
+  if(showD) L.dislocations.forEach(d=>{
+    if(withCirc(d)){                                                            // white circuit + label only, no halo or perp sign
+      const C=d.circuit.corners.map(p=>map(p)), x=Math.max(...C.map(p=>p[0]))+14*sc, y=C.reduce((s,p)=>s+p[1],0)/C.length;   // beside the right edge, clear of the corner letters
+      const t="D"+d.id+` b=(${d.b_lattice.join(",")})  |b|=${d.b_mag_nm.toFixed(2)} nm`; g.textAlign="left"; g.textBaseline="middle"; g.font=`700 ${Math.round(13*sc)}px sans-serif`;
+      g.lineWidth=4*sc; g.strokeStyle="rgba(0,0,0,.9)"; g.fillStyle="#ffffff"; g.strokeText(t,x,y); g.fillText(t,x,y); g.textBaseline="alphabetic"; return; }
+    const [x,y]=mp(d.x,d.y), col=DCOL(d), hr=Math.max(rad(d.x,d.y,0.55*nmpx),14*sc);
+    // glowing halo + dashed target ring
+    const gr=g.createRadialGradient(x,y,0,x,y,hr); gr.addColorStop(0,col+"aa"); gr.addColorStop(.6,col+"44"); gr.addColorStop(1,col+"00");
+    g.fillStyle=gr; g.beginPath(); g.arc(x,y,hr,0,6.2832); g.fill();
+    g.save(); g.setLineDash([5*sc,4*sc]); g.lineWidth=2.4*sc; g.strokeStyle=col; g.beginPath(); g.arc(x,y,hr*0.85,0,6.2832); g.stroke(); g.restore();
+    // large perp symbol
+    const u=16*sc; g.beginPath(); g.moveTo(x,y-u); g.lineTo(x,y+u*0.6); g.moveTo(x-u*0.7,y+u*0.6); g.lineTo(x+u*0.7,y+u*0.6); g.lineWidth=7*sc; g.strokeStyle="rgba(0,0,0,.8)"; g.stroke();
+    g.beginPath(); g.moveTo(x,y-u); g.lineTo(x,y+u*0.6); g.moveTo(x-u*0.7,y+u*0.6); g.lineTo(x+u*0.7,y+u*0.6); g.lineWidth=4*sc; g.strokeStyle=col; g.stroke();
+    const bt=d.b_lattice?` b=(${d.b_lattice.join(",")})  |b|=${d.b_mag_nm.toFixed(2)} nm`:(d.b_mag_nm?` partial |b|=${d.b_mag_nm.toFixed(3)} nm`:" partial");
+    const t="D"+d.id+bt; g.textAlign="left"; g.font=`700 ${Math.round(13*sc)}px sans-serif`; g.lineWidth=4*sc; g.strokeStyle="rgba(0,0,0,.9)"; g.fillStyle=col; g.strokeText(t,x+hr*0.9,y-hr*0.7); g.fillText(t,x+hr*0.9,y-hr*0.7); });
+  if(showD && $("#showCirc").checked) L.dislocations.forEach(d=>{ if(d.circuit) drawCircuit(g, d.circuit.path.map(p=>map(p)), d.circuit.corners.map(p=>map(p)), map(d.circuit.path[0]), null, sc); });
+  g.restore();
+}
+// arrow from a to b (screen coordinates), outlined so it reads on any background
+function arrowLine(g,a,b,col,w,head){ const ang=Math.atan2(b[1]-a[1],b[0]-a[0]), h=head||w*3.2;
+  for(const [c,lw] of [["rgba(0,0,0,.85)",w+3],[col,w]]){ g.strokeStyle=c; g.fillStyle=c; g.lineWidth=lw; g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0]-Math.cos(ang)*h*0.6,b[1]-Math.sin(ang)*h*0.6); g.stroke();
+    g.beginPath(); g.moveTo(b[0],b[1]); g.lineTo(b[0]-h*Math.cos(ang-0.42),b[1]-h*Math.sin(ang-0.42)); g.lineTo(b[0]-h*Math.cos(ang+0.42),b[1]-h*Math.sin(ang+0.42)); g.closePath(); g.fill(); } }
+function label(g,t,p,col,sc){ g.font=`700 ${Math.round(14*sc)}px sans-serif`; g.textAlign="center"; g.textBaseline="middle"; g.lineWidth=4*sc; g.strokeStyle="rgba(0,0,0,.9)"; g.fillStyle=col; g.strokeText(t,p[0],p[1]); g.fillText(t,p[0],p[1]); }
+// Burgers circuit: path (screen pts, closed or not), corner points M,N,O,P; Q = end of an open (reference) circuit -> arrow Q->M = b
+const withCirc=d=>!!(d.circuit && $("#showCirc").checked);
+function drawCircuit(g,P,C,M,Q,sc){
+  const cx=C.reduce((s,p)=>s+p[0],0)/C.length, cy=C.reduce((s,p)=>s+p[1],0)/C.length, out=(p,k)=>{ const dx=p[0]-cx,dy=p[1]-cy,n=Math.hypot(dx,dy)||1; return [p[0]+dx/n*k,p[1]+dy/n*k]; };
+  g.save(); g.lineJoin="round"; g.lineCap="round";
+  g.beginPath(); P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.lineWidth=5.5*sc; g.strokeStyle="rgba(0,0,0,.8)"; g.stroke(); g.lineWidth=3*sc; g.strokeStyle="#ffffff"; g.stroke();
+  // direction arrows halfway along each leg
+  const ci=[0]; for(let k=1;k<C.length;k++){ let bi=0,bd=1e9; P.forEach((p,i)=>{ const dd=Math.hypot(p[0]-C[k][0],p[1]-C[k][1]); if(i>ci[ci.length-1]&&dd<bd){ bd=dd; bi=i; } }); ci.push(bi); } ci.push(P.length-1);
+  for(let k=0;k+1<ci.length;k++){ const a=ci[k],b=ci[k+1]; if(b-a<2) continue; const m=Math.floor((a+b)/2); arrowLine(g,P[m],P[m+1],"#ffffff",2.4*sc,11*sc); }
+  P.forEach(p=>{ g.beginPath(); g.arc(p[0],p[1],3.2*sc,0,6.2832); g.fillStyle="#ffffff"; g.fill(); g.lineWidth=1.2*sc; g.strokeStyle="#000"; g.stroke(); });
+  ["M","N","O","P"].forEach((t,i)=>{ if(C[i]) label(g,t,out(C[i],16*sc),"#ffffff",sc); });
+  if(Q){ g.beginPath(); g.arc(Q[0],Q[1],5*sc,0,6.2832); g.fillStyle="#ff3b3b"; g.fill(); label(g,"Q",out(Q,16*sc).map((v,i)=>v+(i?14*sc:0)),"#ff6b6b",sc);
+    arrowLine(g,Q,M,"#ff3b3b",3.4*sc,13*sc); const mid=[(Q[0]+M[0])/2,(Q[1]+M[1])/2], bl=Math.hypot(M[0]-Q[0],M[1]-Q[1])||1;
+    let nx=-(M[1]-Q[1])/bl, ny=(M[0]-Q[0])/bl; if(nx*(mid[0]-cx)+ny*(mid[1]-cy)<0){ nx=-nx; ny=-ny; }      // label on the outside of the circuit
+    label(g,"b",[mid[0]+nx*16*sc,mid[1]+ny*16*sc],"#ff6b6b",sc); }
+  g.restore();
+}
+// textbook figure for one dislocation: (left) real crystal = image crop with the closed circuit, (right) perfect crystal, same steps, Q->M = b
+function circuitFigs(d){
+  const c=d.circuit, W=300, pad=34;
+  const fit=(pts)=>{ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; pts.forEach(p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);});
+    const k=(W-2*pad)/Math.max(x1-x0,y1-y0,1); return {k,ox:(W-(x1-x0)*k)/2-x0*k,oy:(W-(y1-y0)*k)/2-y0*k}; };
+  // real crystal
+  const A=document.createElement("canvas"); A.width=A.height=W; const ga=A.getContext("2d"); ga.fillStyle="#0b0e12"; ga.fillRect(0,0,W,W);
+  const fa=fit(c.path), ma=p=>[p[0]*fa.k+fa.ox,p[1]*fa.k+fa.oy];
+  if(S.imgEl){ ga.globalAlpha=.85; ga.drawImage(S.imgEl,-fa.ox/fa.k,-fa.oy/fa.k,W/fa.k,W/fa.k,0,0,W,W); ga.globalAlpha=1; }
+  S.atoms.forEach(a=>{ const [x,y]=ma([a.x,a.y]); if(x<-5||y<-5||x>W+5||y>W+5) return; ga.beginPath(); ga.arc(x,y,2.6,0,6.2832); ga.fillStyle="#38c6ff"; ga.fill(); });
+  drawCircuit(ga,c.path.map(ma),c.corners.map(ma),ma(c.path[0]),null,0.85);
+  // perfect reference crystal
+  const B=document.createElement("canvas"); B.width=B.height=W; const gb=B.getContext("2d"); gb.fillStyle="#0b0e12"; gb.fillRect(0,0,W,W);
+  const R0=c.ref_path, fb=fit(R0), mb=p=>[p[0]*fb.k+fb.ox,p[1]*fb.k+fb.oy], e=c.ref_basis;
+  const det=e[0][0]*e[1][1]-e[0][1]*e[1][0], inv=[[e[1][1]/det,-e[0][1]/det],[-e[1][0]/det,e[0][0]/det]];
+  const toLat=(x,y)=>[inv[0][0]*x+inv[0][1]*y, inv[1][0]*x+inv[1][1]*y];
+  const lim=[[0,0],[W,0],[0,W],[W,W]].map(([x,y])=>toLat((x-fb.ox)/fb.k,(y-fb.oy)/fb.k));
+  const r0=Math.floor(Math.min(...lim.map(q=>q[0])))-1, r1=Math.ceil(Math.max(...lim.map(q=>q[0])))+1, s0=Math.floor(Math.min(...lim.map(q=>q[1])))-1, s1=Math.ceil(Math.max(...lim.map(q=>q[1])))+1;
+  for(let i=r0;i<=r1;i++) for(let j=s0;j<=s1;j++){ const [x,y]=mb([i*e[0][0]+j*e[0][1], i*e[1][0]+j*e[1][1]]); if(x<-4||y<-4||x>W+4||y>W+4) continue; gb.beginPath(); gb.arc(x,y,2.6,0,6.2832); gb.fillStyle="#38c6ff"; gb.fill(); }
+  // corners of the reference circuit = same step indices as in the real crystal
+  const RC=c.corner_idx.map(i=>mb(R0[i])), Q=mb(R0[R0.length-1]);
+  drawCircuit(gb,R0.map(mb),RC,mb(R0[0]),Q,0.85);
+  const box=document.createElement("div"); box.className="circFig";
+  const cap=(t,s)=>`<div><div class="hint" style="margin:2px 0"><b style="color:var(--text)">${t}</b> ${s}</div></div>`;
+  box.innerHTML=`<div class="stat" style="margin:6px 0 2px"><b>D${d.id}</b> Burgers circuit (FS/RH): ${c.n_legs[0]}+${c.n_legs[1]}+${c.n_legs[0]}+${c.n_legs[1]} atom steps, b = (${c.b_lattice.join(", ")}) lattice units, |b| = ${d.b_mag_nm.toFixed(3)} nm`+(c.matches_detection?" · agrees with the detection":` · <span style="color:var(--warn)">differs from the detected b (${d.b_lattice.join(", ")})</span>`)+`</div>`;
+  const row=document.createElement("div"); row.style.cssText="display:flex;gap:12px;flex-wrap:wrap";
+  [[A,"Real crystal (image):","the circuit closes, M → N → O → P → M"],[B,"Perfect reference crystal:","same steps do not close; b = Q → M"]].forEach(([cv_,t,s])=>{ const w=document.createElement("div"); w.innerHTML=cap(t,s); cv_.style.cssText="width:240px;height:240px;border-radius:6px;display:block"; w.appendChild(cv_); row.appendChild(w); });
+  box.appendChild(row); return box;
+}
+function renderLat(){
+  const L=S.lat, nm=1/(S.pxnm||1);
+  if(!L){ $("#bndTable").innerHTML=""; $("#disTable").innerHTML=""; $("#latBar").textContent=""; $("#latInfo").innerHTML=""; renderLegend(); return; }
+  let h='<table><thead><tr><th></th><th>#</th><th>Type</th><th>Direction (°)</th><th>Length (nm)</th><th>Misorientation (°)</th><th>Boundary plane (left | right side, deviation °)</th><th>Angle to {111} (°)</th><th>Angle to ⟂{111} (°)</th><th>Line fitted from</th><th>Domains</th><th>Atoms</th></tr></thead><tbody>';
+  L.boundaries.forEach(b=>{ h+=`<tr><td><span class="dot" style="background:${BND_COL(b.cls)}"></span></td><td>B${b.id}</td><td>${b.cls}</td><td>${b.phi}</td><td>${(b.length_px*nm).toFixed(2)}</td><td>${b.misorientation??""}</td><td>${planeTxt(b)}</td><td>${b.alpha_to_111??""}</td><td>${b.angle_to_perp??""}</td><td>${b.fit??""}${b.fit_rms_L1!=null?" (scatter "+b.fit_rms_L1+")":""}</td><td>${b.domain_left??"–"} | ${b.domain_right??"–"}</td><td>${b.n_atoms}</td></tr>`; });
+  $("#bndTable").innerHTML=L.boundaries.length? h+"</tbody></table>" : '<div class="stat">No boundary found with these settings.</div>';
+  let d='<table><thead><tr><th></th><th>#</th><th>Source</th><th>Kind</th><th>x, y (nm)</th><th>Burgers vector (lattice units)</th><th>|b| (nm)</th><th>Registry jump (×p)</th><th>Plane, end</th><th>Core misfit</th></tr></thead><tbody>';
+  L.dislocations.forEach(q=>{ d+=`<tr><td><span class="dot" style="background:${q.source==="Burgers circuit"?"#7CFF4D":"#ffe14d"}"></span></td><td>D${q.id}</td><td>${q.source}</td><td>${q.kind}</td><td>${(q.x*nm).toFixed(2)}, ${(q.y*nm).toFixed(2)}</td><td>${q.b_lattice?"("+q.b_lattice.join(", ")+")":"–"}</td><td>${q.b_mag_nm.toFixed(3)}</td><td>${q.registry_jump??""}</td><td>${q.plane?q.plane+" "+q.layers+", "+q.end:""}</td><td>${q.core_misfit??""}</td></tr>`; });
+  $("#disTable").innerHTML=L.dislocations.length? d+"</tbody></table>" : '<div class="stat">No dislocation found with these settings.</div>';
+  L.dislocations.forEach(q=>{ if(q.circuit) $("#disTable").appendChild(circuitFigs(q)); else if(q.source==="Burgers circuit") $("#disTable").insertAdjacentHTML("beforeend",`<div class="hint">D${q.id}: no clean rectangular circuit could be walked around this core (crystal edge, boundary or missing atoms nearby).</div>`); });
+  const parts=Object.entries(L.summary).map(([c,v])=>`${v.n}× ${c.split(" (")[0]} (${v.length_nm.toFixed(1)} nm)`);
+  const nb=L.dislocations.filter(q=>q.source==="Burgers circuit").length, ns=L.dislocations.length-nb;
+  $("#latBar").textContent=`Boundaries: ${parts.join(" · ")||"none"}   |   Dislocations: ${L.dislocations.length}`+(L.dislocations.length?` (${nb} Burgers circuit, ${ns} stacking-fault ends)`:"");
+  let info=`<b style="color:var(--text)">${L.zone}</b> · ${L.domains.length} domain${L.domains.length===1?"":"s"}`+(L.domains.length?" ("+L.domains.slice(0,4).map(q=>q.theta+"°").join(", ")+")":"")+` · ${L.info.n_defect} misfit atoms`;
+  if(L.info.scale_warning) info+=`<br><span style="color:var(--warn)">Scale factor ${L.info.scale}: the lattice constant and px/nm disagree by ${Math.round(Math.abs(L.info.scale-1)*100)} % — check the scale and material (step 0 / 5).</span>`;
+  if(L.stack_note) info+=`<br>${L.stack_note}`;
+  if(L.info.n_dropped_bands) info+=`<br>${L.info.n_dropped_bands} short translation band${L.info.n_dropped_bands>1?"s":""} not shown (along the crystal edge, blob-shaped or scattered atoms: noise, not a fault).`;
+  $("#latInfo").innerHTML=info; renderLegend();
+}
+async function runLattice(){
+  if(!S.atoms.length){ status("No atoms yet.","err"); return; }
+  if(!(S.pxnm>0)){ status("Set pixels per nm in step 0 first.","err"); return; }
+  status("Analysing the local lattice…","busy"); $("#btnLat").disabled=true;
+  try{
+    const kn=readKnobs(KL); const params={mis_thr:kn.mis_thr,dom_tol:kn.dom_tol,min_domain:kn.min_domain,min_len:kn.bnd_len};
+    const j=await api("/api/lattice",{atoms:S.atoms.map(a=>[a.x,a.y]),px_per_nm:S.pxnm,a_nm:latticeA(),zone:$("#zoneSel").value,params,stack:stackParams()});
+    j.sig=atomSig(); S.lat=j; if(j.zone_info){ S.zone=j.zone_info; showZone(S.zone); }
+    renderLat(); draw(); setTab("bnd");
+    status(`${j.boundaries.length} boundary segment${j.boundaries.length===1?"":"s"}, ${j.dislocations.length} dislocation${j.dislocations.length===1?"":"s"} (viewing direction ${j.zone})`);
+  }catch(e){ status("Lattice analysis failed: "+e.message,"err"); }
+  finally{ $("#btnLat").disabled=false; }
+}
+function planeTxt(b){ const s=(p,d)=>p?`${p} (${d})`:"–"; return b.plane_left||b.plane_right? `${s(b.plane_left,b.plane_dev_left)} | ${s(b.plane_right,b.plane_dev_right)}` : ""; }
+function boundariesCsv(){ const nm=1/S.pxnm; let t="id,type,direction_deg,length_nm,x0_nm,y0_nm,x1_nm,y1_nm,misorientation_deg,angle_to_111_deg,angle_to_perp_111_deg,plane_left,plane_dev_left_deg,plane_right,plane_dev_right_deg,line_fit,fit_scatter_L1,domain_left,domain_right,theta_left_deg,theta_right_deg,n_atoms\n";
+  S.lat.boundaries.forEach(b=>{ t+=`${b.id},"${b.cls}",${b.phi},${(b.length_px*nm).toFixed(3)},${(b.p0[0]*nm).toFixed(3)},${(b.p0[1]*nm).toFixed(3)},${(b.p1[0]*nm).toFixed(3)},${(b.p1[1]*nm).toFixed(3)},${b.misorientation??""},${b.alpha_to_111??""},${b.angle_to_perp??""},${b.plane_left??""},${b.plane_dev_left??""},${b.plane_right??""},${b.plane_dev_right??""},${b.fit??""},${b.fit_rms_L1??""},${b.domain_left??""},${b.domain_right??""},${b.theta_left??""},${b.theta_right??""},${b.n_atoms}\n`; }); return t; }
+function dislocationsCsv(){ const nm=1/S.pxnm; let t="id,source,kind,x_nm,y_nm,b_lattice_1,b_lattice_2,bx_nm,by_nm,b_magnitude_nm,registry_jump_x_p,plane,layers,end,core_misfit\n";
+  S.lat.dislocations.forEach(q=>{ t+=`${q.id},"${q.source}","${q.kind}",${(q.x*nm).toFixed(3)},${(q.y*nm).toFixed(3)},${q.b_lattice?q.b_lattice[0]:""},${q.b_lattice?q.b_lattice[1]:""},${q.b_nm[0].toFixed(4)},${q.b_nm[1].toFixed(4)},${q.b_mag_nm.toFixed(4)},${q.registry_jump??""},${q.plane??""},${q.layers??""},${q.end??""},${q.core_misfit??""}\n`; }); return t; }
+function latticeCsv(){ const k=S.pxnm; let t="x_px,y_px,x_nm,y_nm,orientation_deg,misfit,domain,defect,edge\n"; const L=S.lat;
+  S.atoms.forEach((a,i)=>{ t+=`${a.x.toFixed(2)},${a.y.toFixed(2)},${(a.x/k).toFixed(4)},${(a.y/k).toFixed(4)},${L.theta[i]},${L.mis[i]},${L.domain[i]},${L.defect[i]?1:0},${L.edge[i]?1:0}\n`; }); return t; }
+(function initLat(){
+  buildKnobs($("#kl"),KL,KLD,()=>{});
+  $("#btnLat").onclick=runLattice;
+  $("#btnLatClear").onclick=()=>{ S.lat=null; renderLat(); draw(); };
+  $("#btnLatReset").onclick=()=>setKnobs(KL,KLD);
+  ["showBnd","showDis","showCirc","hlAtoms"].forEach(id=>$("#"+id).addEventListener("input",draw));
+  const need=()=>{ if(!S.lat){ status("Run ‘Find boundaries & dislocations’ first.","err"); return false; } return true; };
+  $("#btnSaveBnd").onclick=()=>{ if(need()) download(baseName()+"_boundaries.csv",boundariesCsv()); };
+  $("#btnSaveDis").onclick=()=>{ if(need()) download(baseName()+"_dislocations.csv",dislocationsCsv()); };
+  $("#btnSaveLat").onclick=()=>{ if(need()) download(baseName()+"_lattice_map.csv",latticeCsv()); };
+  $("#colorSel").addEventListener("input",()=>{ renderLegend(); });
+})();
+
+// ---- stacking ---------------------------------------------------------------------------------------------------------------------
+async function runStack(){
+  if(!S.atoms.length){ status("No atoms yet.","err"); return; }
+  if(!(S.pxnm>0)){ status("Set pixels per nm in step 0 first (needed for nm distances).","err"); return; }
+  const zsel=$("#zoneSel").value;
+  if(zsel==="auto"){
+    status("Checking the viewing direction…","busy"); const z=await detectZone(); if(!z) return;
+    if(z.zone!=="<110>"){ status(`Viewing direction ${z.zone}: {111} layers are not edge-on, so stacking faults and coherent twins cannot be measured here. If you are sure it is <110>, set "Viewing direction" to <110> and run again.`,"err"); return; }
+  } else if(zsel!=="<110>"){ status(`Viewing direction set to ${zsel}: the stacking analysis needs <110>.`,"err"); return; }
+  status("Analysing stacking…","busy");
+  try{
+    const j=await api("/api/stacking",{atoms:S.atoms.map(a=>[a.x,a.y]), px_per_nm:S.pxnm, a_nm:latticeA(), params:stackParams()});
+    S.labels=j.label; S.layers=j.layer; S.defects=j.defects; S.twin=j.twin||null; S.stash={sig:atomSig(),labels:S.labels,layers:S.layers,defects:S.defects,twin:S.twin};
+    $("#thInfo").textContent=`(${j.theta.toFixed(2)}°)`; $("#perInfo").textContent=`(${j.period_px.toFixed(1)} px)`;
+    if($("#autoTh").checked) setTheta(j.theta,false);
+    if(j.tuned && $("#autoTune").checked) applyTuned(j.tuned);
+    if($("#autoPer").checked){ const e=$("#k_period_px"); e.value=j.period_px.toFixed(1); $("#v_period_px").textContent=(+e.value).toString(); }
+    $("#colorSel").value="defect"; renderTable(); renderSummary(); draw();
+    const c={}; S.labels.forEach(l=>c[l]=(c[l]||0)+1);
+    const lc=j.layer_check, lw=lc&&lc.warning?` · WARNING: {111} layer spacing ${lc.d_nm.toFixed(3)} nm differs from a/√3 = ${lc.expected_nm.toFixed(3)} nm by ${lc.deviation_pct>0?"+":""}${lc.deviation_pct} % (limit 8 %): check the scale and material, or the image is distorted (drift); the defect labels may be wrong`:"";
+    status(`${j.n_layers} layers · ${j.defects.length} defect planes · ${(c[-1]||0)} atoms undetermined`+(j.angle_pick&&j.angle_pick.note?` · ${j.angle_pick.note}`:"")+lw, lw?"err":undefined);
+  }catch(e){ status("Defect analysis failed: "+e.message,"err"); }
+}
+
+// ---- CSV -------------------------------------------------------------------------------------------------------------------------------------
+function atomsCsv(){
+  const k=S.pxnm>0?S.pxnm:NaN; let s="x_px,y_px,x_nm,y_nm,source\n";
+  for(const a of S.atoms) s+=`${a.x.toFixed(2)},${a.y.toFixed(2)},${(a.x/k).toFixed(4)},${(a.y/k).toFixed(4)},${a.src}\n`;
+  return s;
+}
+function labelledCsv(){
+  const k=S.pxnm>0?S.pxnm:NaN; let s="x_px,y_px,x_nm,y_nm,layer,label,defect\n";
+  S.atoms.forEach((a,i)=>{ s+=`${a.x.toFixed(2)},${a.y.toFixed(2)},${(a.x/k).toFixed(4)},${(a.y/k).toFixed(4)},${S.layers[i]},${S.labels[i]},${DEF_NAME[S.labels[i]]}\n`; });
+  return s;
+}
+function defectCsv(){
+  let s="id,type,layers,n_atoms,x_from_nm,x_to_nm,y_nm,gap_to_previous_nm\n";
+  for(const d of S.defects) s+=`${d.id},${d.type},${d.layers},${d.n_atoms},${d.x0_nm},${d.x1_nm},${d.y_nm},${d.gap_nm??""}\n`;
+  return s;
+}
+function loadCsvText(text){
+  const lines=text.split(/\r?\n/).filter(l=>l.trim()); if(lines.length<2) throw new Error("empty CSV");
+  const delim = lines[0].includes(",") ? "," : lines[0].includes("\t") ? "\t" : ";";
+  const head=lines[0].toLowerCase().split(delim).map(s=>s.trim());
+  const col=n=>head.findIndex(h=>h===n || h.startsWith(n+"(") || h.startsWith(n+" "));
+  const hasHead=head.some(h=>/[a-z]/.test(h));
+  let xi=col("x_px"), yi=col("y_px"), useNm=false;
+  if(xi<0||yi<0){ xi=col("x"); yi=col("y"); }
+  if(xi<0||yi<0){ xi=col("x_nm"); yi=col("y_nm"); useNm=true; }
+  if(!hasHead){ xi=0; yi=1; }
+  if(xi<0||yi<0) throw new Error("need columns x_px,y_px (or x,y)");
+  const si=col("source"), li=col("label"), layi=col("layer");
+  const pts=[], labs=[], lays=[];
+  for(const ln of lines.slice(hasHead?1:0)){
+    const f=ln.split(delim).map(Number); let x=f[xi], y=f[yi]; if(!isFinite(x)||!isFinite(y)) continue;
+    if(useNm){ if(!(S.pxnm>0)) throw new Error("CSV is in nm — set pixels per nm first"); x*=S.pxnm; y*=S.pxnm; }
+    pts.push({x,y,src:si>=0&&isFinite(f[si])?f[si]:0}); if(li>=0) labs.push(f[li]); if(layi>=0) lays.push(f[layi]);
+  }
+  if(pts.length<3) throw new Error("no atom rows found");
+  return {pts, labs: labs.length===pts.length?labs:null, lays: lays.length===pts.length?lays:null};
+}
+
+// ---- mouse / edit --------------------------------------------------------------------------------------------------------------------------------------
+let drag=null;
+function nearest(px,py,maxPx){ let b=-1,bd=maxPx; for(let i=0;i<S.atoms.length;i++){ const [x,y]=toScr(S.atoms[i].x,S.atoms[i].y); const d=Math.hypot(x-px,y-py); if(d<bd){bd=d;b=i;} } return b; }
+function addAtom(ix,iy){ S.manualAdd.push([ix,iy]); S.undo.push({t:"add"}); rebuildAtoms(); }
+function delAtom(i){
+  const a=S.atoms[i]; if(!a) return;
+  if(a.src===2){ const j=S.manualAdd.findIndex(p=>Math.hypot(p[0]-a.x,p[1]-a.y)<1e-6); if(j>=0){ S.undo.push({t:"unadd",p:S.manualAdd[j]}); S.manualAdd.splice(j,1); } }
+  else { S.manualDel.push([a.x,a.y]); S.undo.push({t:"del"}); }
+  rebuildAtoms();
+}
+function undo(){
+  const u=S.undo.pop(); if(!u) return;
+  if(u.t==="add") S.manualAdd.pop(); else if(u.t==="del") S.manualDel.pop(); else if(u.t==="unadd") S.manualAdd.push(u.p);
+  rebuildAtoms();
+}
+cv.addEventListener("contextmenu",e=>{ e.preventDefault(); if(!S.w) return; const r=cv.getBoundingClientRect(); const i=nearest(e.clientX-r.left,e.clientY-r.top,0.6*(S.spacing||20)*S.view.s+8); if(i>=0) delAtom(i); });
+cv.addEventListener("mousedown",e=>{
+  if(!S.w||e.button!==0) return; const r=cv.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top;
+  if(S.mode==="add"){ const [ix,iy]=toImg(px,py); addAtom(ix,iy); return; }
+  if(S.mode==="del"){ const i=nearest(px,py,0.6*(S.spacing||20)*S.view.s+8); if(i>=0) delAtom(i); return; }
+  S.autoFit=false; drag={x:e.clientX,y:e.clientY,tx:S.view.tx,ty:S.view.ty};
+});
+window.addEventListener("mousemove",e=>{
+  if(drag){ S.view.tx=drag.tx+e.clientX-drag.x; S.view.ty=drag.ty+e.clientY-drag.y; draw(); return; }
+  if(!S.w) return; const r=cv.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top;
+  if(px<0||py<0||px>r.width||py>r.height) return;
+  const [ix,iy]=toImg(px,py), i=nearest(px,py,0.5*(S.spacing||20)*S.view.s+6);
+  let t=`x ${ix.toFixed(1)}, y ${iy.toFixed(1)} px`; if(S.pxnm>0) t+=` · ${(ix/S.pxnm).toFixed(2)}, ${(iy/S.pxnm).toFixed(2)} nm`;
+  if(i>=0){ t+=` · atom #${i} (${SRC_NAME[S.atoms[i].src]})`; if(S.labels) t+=` · layer ${S.layers[i]} · ${DEF_NAME[S.labels[i]]}`; }
+  $("#coord").textContent=t;
+  if(S.hover!==(i>=0?i:null)){ S.hover=i>=0?i:null; draw(); }
+});
+window.addEventListener("mouseup",()=>{drag=null;});
+cv.addEventListener("wheel",e=>{
+  e.preventDefault(); if(!S.w) return; const r=cv.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top;
+  S.autoFit=false; const f=Math.exp(-e.deltaY*0.0015), [ix,iy]=toImg(px,py); S.view.s=Math.min(60,Math.max(0.1,S.view.s*f));
+  // keep the image point under the cursor fixed: use its ROTATED position (the view may be rotated by the layer angle)
+  const c=Math.cos(S.rot||0), sn=Math.sin(S.rot||0), cx=S.w/2, cy=S.h/2, dx=ix-cx, dy=iy-cy;
+  S.view.tx=px-((dx*c+dy*sn)+cx)*S.view.s; S.view.ty=py-((-dx*sn+dy*c)+cy)*S.view.s; draw();
+},{passive:false});
+function setMode(m){ S.mode=m; document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on",b.dataset.m===m)); cv.style.cursor=m==="view"?"grab":"crosshair"; }
+document.querySelectorAll("#modeSeg button").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.m)));
+window.addEventListener("keydown",e=>{
+  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=="range"&&e.target.type!=="checkbox") return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){ e.preventDefault(); undo(); return; }
+  if(e.key==="m"){ document.querySelector("#btnAngle").click(); return; }
+  if(e.key==="v") setMode("view"); if(e.key==="a") setMode("add"); if(e.key==="d") setMode("del");
+});
+
+
+// ---- export dialog ------------------------------------------------------------------------------------------------
+const X = {open:false, picking:false};
+const xv = id => $("#"+id);
+function legendItems(){
+  const mode=$("#colorSel").value, out=[];
+  if(mode==="defect" && S.labels){ const c={}; S.labels.forEach(l=>c[l]=(c[l]||0)+1); for(const k of [0,1,2,3,4,-1]) if(c[k]) out.push([DEF_COL[k],`${DEF_NAME[k]} (${c[k]})`]); }
+  else if(mode==="source"){ const c={}; S.atoms.forEach(a=>c[a.src]=(c[a.src]||0)+1); for(const k of [0,1,2]) if(c[k]) out.push([SRC_COL[k],`${SRC_NAME[k]} (${c[k]})`]); }
+  return out;
+}
+function regionVals(){
+  let x0=+xv("xx0").value, x1=+xv("xx1").value, y0=+xv("xy0").value, y1=+xv("xy1").value;
+  x0=Math.max(0,Math.min(S.w-1,Math.round(x0))); x1=Math.max(x0+1,Math.min(S.w,Math.round(x1)));
+  y0=Math.max(0,Math.min(S.h-1,Math.round(y0))); y1=Math.max(y0+1,Math.min(S.h,Math.round(y1)));
+  return {x0,x1,y0,y1};
+}
+function setRegion(x0,y0,x1,y1){ xv("xx0").value=Math.round(x0); xv("xy0").value=Math.round(y0); xv("xx1").value=Math.round(x1); xv("xy1").value=Math.round(y1); }
+function exportBackground(k){
+  if(k==="tem") return S.imgEl;
+  if(k==="viewer"){ if($("#bgSel").value==="none") return null; return (S.bgKind!=="original"&&S.bgEl&&S.bgEl.complete)?S.bgEl:S.imgEl; }
+  return null;
+}
+function renderExport(target){
+  const {x0,x1,y0,y1}=regionVals(), k=+xv("xScale").value, W=Math.round((x1-x0)*k), H=Math.round((y1-y0)*k);
+  const c=target||document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d");
+  const bgk=xv("xBg").value;
+  g.fillStyle = bgk==="white" ? "#ffffff" : "#101418"; g.fillRect(0,0,W,H);
+  const el=exportBackground(bgk);
+  if(el){ g.globalAlpha = bgk==="viewer" ? +$("#imgAlpha").value : 1; g.imageSmoothingEnabled=k<2?false:true; g.drawImage(el,x0,y0,x1-x0,y1-y0,0,0,W,H); g.globalAlpha=1; }
+  const sp=S.spacing||20, R=Math.max(1.5,+xv("xSize").value*sp*k), st=xv("xStyle").value==="viewer"?$("#styleSel").value:xv("xStyle").value;
+  let n=0;
+  if(xv("xAtoms").checked){
+    for(let i=0;i<S.atoms.length;i++){
+      const a=S.atoms[i]; if(a.x<x0-sp||a.x>x1+sp||a.y<y0-sp||a.y>y1+sp) continue;
+      const x=(a.x-x0)*k, y=(a.y-y0)*k, col=atomColor(i); n++;
+      if(st==="sphere"){ const [sc,r0]=sprite(col,R); g.drawImage(sc,x-r0-1,y-r0-1); }
+      else if(st==="dot"){ g.fillStyle=col; g.beginPath(); g.arc(x,y,R*0.8,0,6.2832); g.fill(); }
+      else { g.strokeStyle=col; g.lineWidth=Math.max(1.2,R/6); g.beginPath(); g.arc(x,y,R,0,6.2832); g.stroke(); }
+    }
+  }
+  if(S.lat) drawLat(g, q=>[(q[0]-x0)*k,(q[1]-y0)*k], Math.max(1,Math.min(W,H)/700), R);
+  if(xv("xAngle").checked && S.angle.length) drawAngle(g, q=>[(q[0]-x0)*k,(q[1]-y0)*k], Math.max(1,Math.min(W,H)/700));
+  // scale bar
+  const warn=xv("xBarWarn"); warn.textContent="";
+  if(xv("xBar").checked){
+    if(!(S.pxnm>0)) warn.textContent="Set pixels per nm in step 0 to draw a scale bar.";
+    else {
+      const wantNm=+xv("xBarNm").value, nm = wantNm>0 ? wantNm : niceLen(0.2*(x1-x0)/S.pxnm), len=nm*S.pxnm*k;
+      if(len>W*0.95) warn.textContent="Scale bar is longer than the region — use a smaller length.";
+      else {
+        const t=Math.max(3,Math.round(H*0.012)), m=Math.max(10,Math.round(Math.min(W,H)*0.04)), fs=Math.max(12,Math.round(H*0.04));
+        const pos=xv("xBarPos").value, bx=pos.endsWith("l")?m:W-m-len, by=pos.startsWith("b")?H-m-t:m+fs+6;
+        const col=xv("xBarCol").value, oc=col==="white"?"#000":"#fff";
+        g.font=`600 ${fs}px -apple-system,Segoe UI,sans-serif`; g.textBaseline="bottom"; g.textAlign="left";
+        const label=(Number.isInteger(nm)?nm:+nm.toFixed(2))+" nm", tw=g.measureText(label).width, tx=bx+(len-tw)/2;
+        g.fillStyle=oc; g.fillRect(bx-1.5,by-1.5,len+3,t+3);
+        g.lineWidth=Math.max(2,fs/7); g.strokeStyle=oc; g.strokeText(label,tx,by-5); g.fillStyle=col; g.fillRect(bx,by,len,t); g.fillText(label,tx,by-5);
+      }
+    }
+  }
+  // legend
+  if(xv("xLegend").checked){
+    const items=legendItems(); if(items.length){
+      const fs=Math.max(11,Math.round(H*0.028)), pad=Math.round(fs*0.6); g.font=`${fs}px -apple-system,Segoe UI,sans-serif`; g.textBaseline="middle";
+      const w=Math.max(...items.map(i=>g.measureText(i[1]).width))+pad*3+fs*0.8, h=items.length*(fs*1.4)+pad*1.2, lx=W-w-pad, ly=pad;
+      g.fillStyle="rgba(16,20,24,.82)"; g.fillRect(lx,ly,w,h); g.strokeStyle="#3a4452"; g.lineWidth=1; g.strokeRect(lx,ly,w,h);
+      items.forEach(([col,t],i)=>{ const cy=ly+pad*0.8+fs*0.7+i*fs*1.4; g.fillStyle=col; g.beginPath(); g.arc(lx+pad+fs*0.3,cy,fs*0.32,0,6.2832); g.fill(); g.fillStyle="#e6e9ee"; g.fillText(t,lx+pad*1.6+fs*0.6,cy); });
+    }
+  }
+  return {canvas:c,W,H,n,x0,x1,y0,y1};
+}
+function updateExport(){
+  if(!X.open||!S.w) return;
+  const r=renderExport(xv("xcv"));
+  xv("xinfo").textContent=`${r.W} × ${r.H} px · region x ${r.x0}–${r.x1}, y ${r.y0}–${r.y1} · ${r.n} atoms`;
+  xv("xRegInfo").textContent = S.pxnm>0 ? `${((r.x1-r.x0)/S.pxnm).toFixed(2)} × ${((r.y1-r.y0)/S.pxnm).toFixed(2)} nm` : "";
+  xv("xSizeV").textContent=(+xv("xSize").value).toString();
+  S.region=[r.x0,r.y0,r.x1,r.y1]; draw();
+}
+function openExport(){
+  if(!S.w){ status("Load an image (or a CSV) first.","err"); return; }
+  X.open=true; xv("xmask").classList.add("on");
+  if(!xv("xx1").value || +xv("xx1").value>S.w || +xv("xy1").value>S.h) setRegion(0,0,S.w,S.h);
+  xv("xSize").value=$("#atomSize").value;
+  if($("#bgSel").value==="none") xv("xBg").value="dark"; 
+  updateExport();
+}
+function closeExport(keepRegion){ X.open=false; xv("xmask").classList.remove("on"); if(!keepRegion){ S.region=null; } draw(); }
+["xx0","xx1","xy0","xy1","xAtoms","xBg","xStyle","xSize","xLegend","xAngle","xBar","xBarNm","xBarCol","xBarPos","xScale"].forEach(id=>xv(id).addEventListener("input",updateExport));
+xv("xFull").onclick=()=>{ setRegion(0,0,S.w,S.h); updateExport(); };
+xv("xView").onclick=()=>{ const r=cv.getBoundingClientRect(), [a,b]=toImg(0,0), [c,d]=toImg(r.width,r.height); setRegion(Math.max(0,a),Math.max(0,b),Math.min(S.w,c),Math.min(S.h,d)); updateExport(); };
+xv("xPick").onclick=()=>{ if(S.rot){ $("#levelView").checked=false; applyRot(); status("View un-rotated so the region can be drawn."); } X.open=false; X.picking=true; xv("xmask").classList.remove("on"); setMode("region"); status("Drag a rectangle on the image to choose the export region (Esc to cancel)."); };
+xv("xClose").onclick=()=>closeExport(false);
+xv("xmask").addEventListener("mousedown",e=>{ if(e.target===xv("xmask")) closeExport(false); });
+xv("xSave").onclick=()=>{
+  const r=renderExport(null); r.canvas.toBlob(b=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(b);
+    a.download=`${baseName()}_x${r.x0}-${r.x1}_y${r.y0}-${r.y1}.png`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); status(`Saved ${r.W}×${r.H}px PNG`); });
+};
+xv("xCsv").onclick=()=>{
+  const {x0,x1,y0,y1}=regionVals(), k=S.pxnm>0?S.pxnm:NaN; let t="x_px,y_px,x_nm,y_nm,x_in_region_px,y_in_region_px,source"+(S.labels?",layer,label":"")+"\n";
+  S.atoms.forEach((a,i)=>{ if(a.x>=x0&&a.x<x1&&a.y>=y0&&a.y<y1) t+=`${a.x.toFixed(2)},${a.y.toFixed(2)},${(a.x/k).toFixed(4)},${(a.y/k).toFixed(4)},${(a.x-x0).toFixed(2)},${(a.y-y0).toFixed(2)},${a.src}`+(S.labels?`,${S.layers[i]},${S.labels[i]}`:"")+"\n"; });
+  download(`${baseName()}_atoms_x${x0}-${x1}_y${y0}-${y1}.csv`,t);
+};
+
+// scale-line drawing
+let linePick=null;
+cv.addEventListener("mousedown",e=>{
+  if(S.mode!=="scale"||e.button!==0||!S.w) return; e.stopImmediatePropagation();
+  const r=cv.getBoundingClientRect(), p=toImg(e.clientX-r.left,e.clientY-r.top); linePick=true; S.scaleLine={a:p,b:p}; draw();
+},true);
+window.addEventListener("mousemove",e=>{
+  if(!linePick) return; const r=cv.getBoundingClientRect(); let p=toImg(e.clientX-r.left,e.clientY-r.top);
+  if($("#lineSnap").checked) p=[p[0],S.scaleLine.a[1]];
+  S.scaleLine.b=p; draw();
+  status(`Line: ${lineLenPx().toFixed(1)} px`);
+});
+window.addEventListener("mouseup",()=>{
+  if(!linePick) return; linePick=null; setMode("view");
+  if(lineLenPx()<5){ S.scaleLine=null; draw(); status("Line too short — drag along the whole scale bar.","err"); return; }
+  status(`Line = ${lineLenPx().toFixed(1)} px`); applyLineCalibration();
+  if(parseScale($("#barNm").value)===null) $("#barNm").focus();
+});
+
+
+// ---- angle tool (3 draggable dots, live angle) -----------------------------------------------------------------------
+function angleGeom(){
+  const P=S.angle; if(!P||P.length<3) return null;
+  const [A,V,B]=P, a=[A[0]-V[0],A[1]-V[1]], b=[B[0]-V[0],B[1]-V[1]], la=Math.hypot(a[0],a[1]), lb=Math.hypot(b[0],b[1]);
+  if(la<1e-9||lb<1e-9) return null;
+  const c=Math.max(-1,Math.min(1,(a[0]*b[0]+a[1]*b[1])/(la*lb)));
+  const orient=v=>{ let d=Math.atan2(-v[1],v[0])*180/Math.PI; if(d>90) d-=180; if(d<=-90) d+=180; return d; };   // line direction from horizontal, y up
+  return {a,b,la,lb,th:Math.acos(c)*180/Math.PI,oa:orient(a),ob:orient(b)};
+}
+function angleText(){
+  const P=S.angle;
+  if(!P.length) return "No angle yet.";
+  if(P.length<3) return `Click point ${P.length===1?"V (the corner)":"B"}  (${P.length}/3 placed)`;
+  const G=angleGeom(); if(!G) return "Points coincide.";
+  const nm=x=>S.pxnm>0?`  =  ${(x/S.pxnm).toFixed(3)} nm`:"";
+  return `Angle at V:  ${G.th.toFixed(2)}°   (other side ${(180-G.th).toFixed(2)}°)\n`+
+         `V→A: ${G.la.toFixed(1)} px${nm(G.la)},  ${G.oa.toFixed(2)}° from horizontal\n`+
+         `V→B: ${G.lb.toFixed(1)} px${nm(G.lb)},  ${G.ob.toFixed(2)}° from horizontal`;
+}
+function updateAngleOut(){ $("#angleOut").textContent=angleText(); }
+function drawAngle(g,map,sc){
+  const P=S.angle; if(!P||!P.length) return;
+  const pts=P.map(map); g.save(); g.lineJoin="round";
+  g.lineWidth=2*sc; g.strokeStyle="#ffe14d";
+  if(pts.length>=2){ g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); g.lineTo(pts[1][0],pts[1][1]); g.stroke(); }
+  if(pts.length>=3){ g.beginPath(); g.moveTo(pts[1][0],pts[1][1]); g.lineTo(pts[2][0],pts[2][1]); g.stroke(); }
+  const G=angleGeom();
+  if(G){
+    const [vx,vy]=pts[1], sa=Math.atan2(pts[0][1]-vy,pts[0][0]-vx), sb=Math.atan2(pts[2][1]-vy,pts[2][0]-vx);
+    let diff=sb-sa; while(diff>Math.PI) diff-=2*Math.PI; while(diff<=-Math.PI) diff+=2*Math.PI;
+    const rr=Math.min(46*sc,0.45*Math.min(Math.hypot(pts[0][0]-vx,pts[0][1]-vy),Math.hypot(pts[2][0]-vx,pts[2][1]-vy)));
+    g.beginPath(); g.arc(vx,vy,rr,sa,sa+diff,diff<0); g.stroke();
+    const mid=sa+diff/2, tx=vx+Math.cos(mid)*(rr+20*sc), ty=vy+Math.sin(mid)*(rr+20*sc), txt=G.th.toFixed(2)+"°";
+    g.font=`700 ${Math.round(15*sc)}px -apple-system,Segoe UI,sans-serif`; g.textAlign="center"; g.textBaseline="middle";
+    g.lineWidth=4*sc; g.strokeStyle="rgba(0,0,0,.85)"; g.strokeText(txt,tx,ty); g.fillStyle="#ffe14d"; g.fillText(txt,tx,ty);
+  }
+  const names=["A","V","B"];
+  pts.forEach((q,i)=>{
+    g.beginPath(); g.arc(q[0],q[1],6*sc,0,6.2832); g.fillStyle=i===1?"#ff6a3d":"#ffe14d"; g.fill(); g.lineWidth=1.5*sc; g.strokeStyle="#000"; g.stroke();
+    g.font=`700 ${Math.round(11*sc)}px sans-serif`; g.textAlign="left"; g.textBaseline="bottom"; g.fillStyle="#fff"; g.strokeStyle="rgba(0,0,0,.8)"; g.lineWidth=3*sc;
+    g.strokeText(names[i],q[0]+8*sc,q[1]-6*sc); g.fillText(names[i],q[0]+8*sc,q[1]-6*sc);
+  });
+  g.restore();
+}
+function angleHit(px,py){ let hit=-1; S.angle.forEach((p,i)=>{ const [x,y]=toScr(p[0],p[1]); if(Math.hypot(x-px,y-py)<12) hit=i; }); return hit; }
+let angDrag=-1;
+cv.addEventListener("mousedown",e=>{
+  if(e.button!==0||!S.w) return;
+  if(!(S.mode==="angle"||(S.mode==="view"&&S.angle.length))) return;
+  const r=cv.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top, hit=angleHit(px,py);
+  if(hit>=0){ angDrag=hit; e.stopImmediatePropagation(); return; }
+  if(S.mode==="angle" && S.angle.length<3){
+    const p=toImg(px,py); S.angle.push([p[0],p[1]]); angDrag=S.angle.length-1; e.stopImmediatePropagation();
+    status(S.angle.length<3?`Point ${S.angle.length} placed. Click the next point.`:"3 points placed. Drag any dot to adjust."); updateAngleOut(); draw();
+  }
+},true);
+window.addEventListener("mousemove",e=>{
+  const r=cv.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top;
+  if(angDrag>=0){ const p=toImg(px,py); S.angle[angDrag]=[p[0],p[1]]; updateAngleOut(); draw(); return; }
+  if(S.w && S.angle.length && px>=0&&py>=0&&px<=r.width&&py<=r.height && (S.mode==="view"||S.mode==="angle")) cv.style.cursor = angleHit(px,py)>=0 ? "move" : (S.mode==="view"?"grab":"crosshair");
+});
+window.addEventListener("mouseup",()=>{ if(angDrag>=0){ angDrag=-1; if(S.angle.length===3 && S.mode==="angle") setMode("view"); updateAngleOut(); draw(); } });
+$("#btnAngle").onclick=()=>{ if(!S.w) return status("Load an image first.","err"); S.angle=[]; setMode("angle"); updateAngleOut(); status("Click point A."); draw(); };
+$("#btnAngleClear").onclick=()=>{ S.angle=[]; if(S.mode==="angle") setMode("view"); updateAngleOut(); draw(); };
+$("#btnAngleCopy").onclick=async()=>{ const G=angleGeom(); if(!G) return status("Place 3 points first.","err"); const t=G.th.toFixed(2); try{ await navigator.clipboard.writeText(t); }catch(e){} status(`Angle ${t}° copied`); };
+
+// region picking on the main canvas
+let pick=null;
+cv.addEventListener("mousedown",e=>{
+  if(S.mode!=="region"||e.button!==0||!S.w) return; e.stopImmediatePropagation();
+  const r=cv.getBoundingClientRect(); pick={a:toImg(e.clientX-r.left,e.clientY-r.top)}; pick.b=pick.a;
+},true);
+window.addEventListener("mousemove",e=>{
+  if(!pick) return; const r=cv.getBoundingClientRect(); pick.b=toImg(e.clientX-r.left,e.clientY-r.top);
+  S.region=[Math.min(pick.a[0],pick.b[0]),Math.min(pick.a[1],pick.b[1]),Math.max(pick.a[0],pick.b[0]),Math.max(pick.a[1],pick.b[1])]; draw();
+});
+window.addEventListener("mouseup",()=>{
+  if(!pick) return; const R=S.region; pick=null;
+  if(R && R[2]-R[0]>5 && R[3]-R[1]>5) setRegion(Math.max(0,R[0]),Math.max(0,R[1]),Math.min(S.w,R[2]),Math.min(S.h,R[3]));
+  X.picking=false; setMode("view"); openExport();
+});
+window.addEventListener("keydown",e=>{ if(e.key==="Escape"){ if(X.open) closeExport(false); else if(X.picking){ X.picking=false; pick=null; S.region=null; setMode("view"); openExport(); } } });
+
+// ---- wiring ---------------------------------------------------------------------------------------------------------------------------------------------------
+async function init(){
+  DEF = await api("/api/defaults",null,"GET");
+  const sd={conf:0.35,min_len:8,sig_p:2.5,min_abs:0.12,extent_p:6,gap_p:3,deg_poly:3,min_plane_atoms:12,theta:0,period_px:20};
+  DEF.stack=sd;
+  buildKnobs($("#kd"),KD,DEF.detect,scheduleDetect);
+  buildKnobs($("#kr"),KR,DEF.recover,()=>schedulePreview());
+  buildKnobs($("#ks"),KS,sd,()=>{});
+  ["autoSp","maskBar","invertImg","live","dropUnc","autoTh","autoTune","autoPer","levelView","lineSnap","material","zoneSel"].forEach(addHelp);
+  $("#dropUnc").checked=!!DEF.recover.drop_unconfirmed;
+  $("#k_spacing_px").addEventListener("input",()=>{ $("#autoSp").checked=false; });
+  $("#k_theta").addEventListener("input",()=>setTheta($("#k_theta").value,true));
+  $("#thNum").addEventListener("input",()=>{ if($("#thNum").value!=="") setTheta($("#thNum").value,true); });
+  $("#thZero").onclick=()=>setTheta(0,true); $("#thMinus").onclick=()=>setTheta((+$("#k_theta").value)-0.25,true); $("#thPlus").onclick=()=>setTheta((+$("#k_theta").value)+0.25,true);
+  $("#levelView").addEventListener("change",applyRot);
+  $("#btnAngles").onclick=scanAngles;
+  $("#btnZone").onclick=detectZone;
+  $("#material").addEventListener("change",()=>{ $("#customA").style.display=$("#material").value==="custom"?"":"none"; if(S.zone) detectZone(); }); $("#autoTune").addEventListener("change",()=>{ if($("#autoTune").checked) scheduleTune(); else $("#tuneInfo").textContent=""; });
+  $("#k_deg_poly").addEventListener("input",scheduleTune);
+  $("#k_period_px").addEventListener("input",()=>{ $("#autoPer").checked=false; });
+  $("#autoSp").addEventListener("change",scheduleDetect);
+  $("#maskBar").addEventListener("change",scheduleDetect);
+  $("#invertImg").addEventListener("change",scheduleDetect);
+  try{ CASES=await api("/api/cases",null,"GET"); const cs=$("#caseSel"); const grp={};              // one optgroup per category, in file order
+    CASES.forEach(c=>{ const k=c.category||c.group||"Other"; if(!grp[k]){ grp[k]=document.createElement("optgroup"); grp[k].label=k; cs.appendChild(grp[k]); }
+      const o=document.createElement("option"); o.value=c.id; o.textContent=c.title+(c.released===false?" (image released after publication of the related study)":""); if(c.released===false) o.disabled=true; grp[k].appendChild(o); }); }catch(e){}
+  resize(); setMode("view");
+}
+$("#btnUpload").onclick=()=>$("#fileIn").click();
+$("#fileIn").onchange=e=>{ if(e.target.files[0]) uploadFile(e.target.files[0]); e.target.value=""; };
+// ---- tutorial / validation cases ----
+let CASES=[], curCase=null;
+function caseValsText(c){
+  return `pixels_per_nm: ${c.pxnm??""}\nscale_text: ${c.scale_text||""}\nlattice_constant_nm: ${c.material}\nviewing_direction: ${c.zone}\nignore_scale_bar: ${c.mask_bar?"yes":"no"}\nstep5_first: ${c.run_step5_first?"yes":"no"}`;
+}
+function parseVals(t){ const o={}; t.split("\n").forEach(l=>{ const i=l.indexOf(":"); if(i>0) o[l.slice(0,i).trim()]=l.slice(i+1).trim(); }); return o; }
+function useCaseAtoms(pts){
+  S.auto=pts.map(p=>({x:p[0],y:p[1],src:0})); S.manualAdd=[]; S.manualDel=[]; S.undo=[]; S.rejected=[]; S.dropped=[]; S.imported=true;
+  S.labels=null; S.layers=null; S.defects=[]; S.stash=null; renderTable();
+  const t=S.auto.slice(0,400), ds=[]; for(const a of t){ let m=1e9; for(const b of S.auto){ if(a!==b){ const d=Math.hypot(a.x-b.x,a.y-b.y); if(d<m) m=d; } } ds.push(m); }
+  ds.sort((a,b)=>a-b); S.spacing=ds[ds.length>>1]; rebuildAtoms();
+}
+async function applyCaseVals(){
+  const v=parseVals($("#caseVals").value);
+  if(v.scale_text) $("#barNm").value=v.scale_text;
+  $("#maskBar").checked=/^y/i.test(v.ignore_scale_bar||"y");
+  if(v.pixels_per_nm){ $("#pxnm").value=v.pixels_per_nm; $("#pxnm").dataset.auto="0"; S.calSource="typed"; S.pxnm=+v.pixels_per_nm; }
+  if(v.lattice_constant_nm){ const m=$("#material"); const has=[...m.options].some(o=>o.value===v.lattice_constant_nm);
+    if(has) m.value=v.lattice_constant_nm; else { m.value="custom"; $("#aNum").value=v.lattice_constant_nm; }
+    $("#customA").style.display=m.value==="custom"?"":"none"; }
+  if(v.viewing_direction) $("#zoneSel").value=v.viewing_direction;
+  renderSummary(); draw();
+  const btn=$("#caseApply"); if(btn.disabled) return;                          // a detection is already running: one click is enough
+  btn.disabled=true; btn.textContent="Detecting atoms…";
+  const next=/^y/i.test(v.step5_first||"")?"Now run step 5 (Detect defects), then step 6.":"Now go to step 6 (Find boundaries & dislocations).";
+  try{
+    // same atoms as the batch scripts and the paper: the designed coordinates where the case has them, otherwise detection + recovery
+    if(curCase && curCase._atoms){ useCaseAtoms(curCase._atoms); status(`Values applied, ${S.atoms.length} atoms loaded (the case's designed coordinates). `+next,"ok"); }
+    else if(await runDetect(false)){ await runRecover(); status(`Values applied, ${S.atoms.length} atoms (detection + recovery). `+next,"ok"); }
+  }finally{ btn.disabled=false; btn.textContent="Apply values & detect atoms"; }
+}
+$("#caseSel").onchange=async e=>{
+  const c=CASES.find(x=>x.id===e.target.value); if(!c) return; if(c.released===false){ status("This image will be released after publication of the related study.","err"); return; } curCase=c; status("Loading "+c.title+"…","busy");
+  try{
+    const j=await api("/api/case/"+c.id,{}); c._atoms=j.atoms||null; await afterUpload(j,c.file,false);      // detection runs once, with the case values below
+    $("#caseCard").style.display=""; $("#caseTitle").textContent=c.title; $("#caseWhat").textContent=c.what; $("#caseWant").textContent=c.want;
+    $("#caseCredit").textContent=c.credit||""; $("#caseCredit").style.display=c.credit?"":"none";
+    $("#caseVals").value=caseValsText(c); let n=""; try{ n=localStorage.getItem("case_notes_"+c.id)||""; }catch(_){} $("#caseNotes").value=n;
+    await applyCaseVals();
+  }catch(err){ status("Failed: "+err.message,"err"); }
+};
+$("#caseApply").onclick=applyCaseVals;
+$("#caseNotes").oninput=e=>{ if(curCase) try{ localStorage.setItem("case_notes_"+curCase.id,e.target.value); }catch(_){} };
+const stage=$("#stage");
+["dragenter","dragover"].forEach(ev=>stage.addEventListener(ev,e=>{e.preventDefault(); $("#drop").classList.add("hl"); $("#drop").style.display="flex";}));
+["dragleave","drop"].forEach(ev=>stage.addEventListener(ev,e=>{e.preventDefault(); $("#drop").classList.remove("hl"); if(S.w) $("#drop").style.display="none";}));
+stage.addEventListener("drop",e=>{ const f=e.dataTransfer.files[0]; if(f) uploadFile(f); });
+$("#btnBar").onclick=()=>{ S.calSource="auto"; $("#pxnm").dataset.auto="1"; findBar(true).then(()=>scheduleDetect()); };
+$("#btnLine").onclick=()=>{ if(!S.w) return status("Load an image first.","err"); setMode("scale"); status("Drag along the scale bar (zoom in first with the wheel for accuracy)."); };
+$("#btnLineClear").onclick=()=>{ S.scaleLine=null; if(S.calSource==="manual"){ S.calSource="auto"; $("#pxnm").dataset.auto="1"; findBar(true).then(()=>scheduleDetect()); } draw(); };
+$("#barNm").oninput=()=>{ if(S.scaleLine) applyLineCalibration(); };
+$("#barNm").onchange=()=>{ if(S.scaleLine) applyLineCalibration(); else { $("#pxnm").dataset.auto="1"; findBar(true); } };
+$("#pxnm").oninput=e=>{ e.target.dataset.auto="0"; S.calSource="typed"; S.pxnm=+e.target.value||0; renderSummary(); draw(); };
+$("#btnDetect").onclick=()=>runDetect(false);
+$("#btnResetD").onclick=()=>{ setKnobs(KD,DEF.detect); $("#autoSp").checked=true; $("#maskBar").checked=true; runDetect(false); };
+$("#btnRecover").onclick=runRecover;
+$("#btnClearRec").onclick=()=>{ S.auto=S.auto.filter(a=>a.src===0); S.rejected=[]; S.dropped=[]; rebuildAtoms(); runDetect(false); };
+$("#btnResetR").onclick=()=>{ setKnobs(KR,DEF.recover); $("#dropUnc").checked=!!DEF.recover.drop_unconfirmed; schedulePreview(); };
+$("#btnUndo").onclick=undo;
+$("#btnClearEdits").onclick=()=>{ S.manualAdd=[]; S.manualDel=[]; S.undo=[]; rebuildAtoms(); };
+$("#btnSaveAtoms").onclick=()=>{ if(!S.atoms.length) return status("No atoms to save.","err"); download(baseName()+"_atoms.csv",atomsCsv()); };
+$("#btnLoadCsv").onclick=()=>$("#csvIn").click();
+$("#csvIn").onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  try{
+    const r=loadCsvText(await f.text());
+    if(!S.w){ // plain view without an image: size the canvas to the points
+      S.w=Math.ceil(Math.max(...r.pts.map(p=>p.x))+30); S.h=Math.ceil(Math.max(...r.pts.map(p=>p.y))+30); S.name=f.name; $("#drop").style.display="none"; $("#bgSel").value="none";
+    }
+    S.auto=r.pts; S.manualAdd=[]; S.manualDel=[]; S.undo=[]; S.rejected=[]; S.dropped=[]; S.imported=true; S.labels=null; S.layers=null; S.defects=[]; S.stash=null; renderTable();
+    if(!S.spacing||S.spacing<=0){ const t=r.pts.slice(0,400); let ds=[]; for(const a of t){ let m=1e9; for(const b of r.pts){ if(a!==b){ const d=Math.hypot(a.x-b.x,a.y-b.y); if(d<m) m=d; } } ds.push(m);} ds.sort((a,b)=>a-b); S.spacing=ds[ds.length>>1]; }
+    rebuildAtoms();
+    if(r.labs&&r.lays){ S.labels=r.labs; S.layers=r.lays; S.stash={sig:atomSig(),labels:S.labels,layers:S.layers,defects:[]}; $("#colorSel").value="defect"; renderSummary(); draw(); }
+    fit(); status(`Loaded ${r.pts.length} atoms from ${f.name}`+(r.labs?" (with defect labels)":""));
+  }catch(err){ status("CSV load failed: "+err.message,"err"); }
+};
+$("#btnStack").onclick=runStack;
+$("#btnResetS").onclick=()=>{ setKnobs(KS,DEF.stack); $("#autoTh").checked=true; $("#autoPer").checked=true; };
+$("#btnClearStack").onclick=()=>{ S.stash=null; S.twin=null; S.labels=null; S.layers=null; S.defects=[]; $("#colorSel").value="source"; renderTable(); renderSummary(); draw(); };
+$("#btnSaveLab").onclick=()=>{ if(!S.labels) return status("Run ‘Detect defects’ first.","err"); download(baseName()+"_atoms_labelled.csv",labelledCsv()); };
+$("#btnSaveDef").onclick=()=>{ if(!S.defects.length) return status("No defect table yet.","err"); download(baseName()+"_defects.csv",defectCsv()); };
+$("#bgSel").onchange=()=>{ S.bgKind=$("#bgSel").value; if(S.bgKind==="original"||S.bgKind==="none") draw(); else loadPreview(); if(S.bgKind==="none") $("#styleSel").value="sphere"; };
+["imgAlpha","atomSize","styleSel","colorSel","showRej","showDrop"].forEach(id=>$("#"+id).addEventListener("input",()=>{ draw(); renderLegend(); }));
+$("#btnFit").onclick=fit;
+$("#btnCollapse").onclick=()=>{ const c=$("#main").classList.toggle("collapsed"); $("#btnCollapse").textContent=c?"▴ show":"▾ hide"; };
+$("#btnPng").onclick=openExport;
+init().catch(e=>status("Init failed: "+e.message,"err"));
+
+// ---- V5: links from each step to its page in the user manual (static/manual, built by manual_src/build_manual.py) ----
+(function(){
+  const pages=["step0.html","step1.html","step2.html","step3.html","step3.html#angle","step4.html","step5.html","step6.html"];
+  document.querySelectorAll("#side > details > summary").forEach((sm,i)=>{ if(!pages[i]) return;
+    const a=document.createElement("a"); a.className="man"; a.href="/static/manual/"+pages[i]; a.target="tem-manual"; a.textContent="📖";
+    a.title="Open this step in the user manual"; a.addEventListener("click",e=>e.stopPropagation()); sm.appendChild(a); });
+  document.addEventListener("keydown",e=>{ const t=e.target; if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable)) return;
+    if(e.key==="F1"||(e.key==="?"&&e.shiftKey)){ e.preventDefault(); window.open("/static/manual/index.html","tem-manual"); } });
+})();
+</script>
+</body>
+</html>

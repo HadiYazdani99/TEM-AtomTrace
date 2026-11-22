@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step 6: Boundaries and dislocations · TEM-AtomTrace manual</title><style>
+:root{--bg:#ffffff;--side:#f5f7fa;--text:#1b2430;--mute:#5b6675;--line:#dfe4ea;--accent:#1f6fd1;--code:#eef2f6;--card:#fafbfc;
+ --ok:#16794c;--warn:#a05a00;--bad:#b42318;--c0:#5b8bd9;--c1:#e02424;--c2:#c99a00;--c3:#e0700f;--c4:#a83ad6;--cu:#6b7280}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f1318;--side:#151a21;--text:#e6e9ee;--mute:#97a1ae;--line:#2a323d;
+ --accent:#4da3ff;--code:#1d232c;--card:#151a21;--ok:#38d39f;--warn:#ffb020;--bad:#ff6b6b;--c0:#5b8bd9;--c1:#ff3030;--c2:#ffd21f;--c3:#ff8c1a;--c4:#d050ff;--cu:#8b93a0}}
+:root[data-theme="dark"]{--bg:#0f1318;--side:#151a21;--text:#e6e9ee;--mute:#97a1ae;--line:#2a323d;--accent:#4da3ff;--code:#1d232c;--card:#151a21;
+ --ok:#38d39f;--warn:#ffb020;--bad:#ff6b6b;--c0:#5b8bd9;--c1:#ff3030;--c2:#ffd21f;--c3:#ff8c1a;--c4:#d050ff;--cu:#8b93a0}
+*{box-sizing:border-box}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+nav{background:var(--side);border-right:1px solid var(--line);padding:18px 14px;position:sticky;top:0;height:100vh;overflow-y:auto}
+nav .brand{font-weight:700;font-size:16px;margin:0 6px 2px}nav .ver{color:var(--mute);font-size:12px;margin:0 6px 14px}
+nav a{display:block;padding:5px 8px;border-radius:6px;color:var(--text);text-decoration:none;font-size:14px}
+nav a:hover{background:var(--code)}nav a.on{background:var(--accent);color:#fff;font-weight:600}
+nav hr{border:0;border-top:1px solid var(--line);margin:8px 6px}
+nav .search{width:100%;margin:0 0 10px;padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font:inherit;font-size:13px}
+main{padding:28px 44px 80px;max-width:1060px;min-width:0}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px}h2{font-size:21px;margin:34px 0 8px;padding-top:6px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:22px 0 6px}.lead{color:var(--mute);font-size:16px;margin:0 0 18px}
+a{color:var(--accent)}code,kbd{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);border-radius:4px;padding:1px 5px}
+kbd{border:1px solid var(--line)}pre{background:var(--code);padding:10px 12px;border-radius:8px;overflow-x:auto;font-size:13px}
+.tw{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600;background:var(--side)}td.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+table.ref td:first-child{min-width:170px}
+.box{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--card);border-radius:8px;padding:10px 14px;margin:14px 0}
+.box.warn{border-left-color:var(--warn)}.box.ok{border-left-color:var(--ok)}.box b:first-child{display:block;margin-bottom:2px}
+.note{color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:12px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card);text-decoration:none;color:var(--text);display:block}
+.card:hover{border-color:var(--accent)}.card b{display:block;margin-bottom:3px}.card span{color:var(--mute);font-size:13px}
+ol.steps li{margin:6px 0}
+.case{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;background:var(--card)}
+.case img{width:150px;height:150px;object-fit:cover;border-radius:6px;background:#000}
+.case h4{margin:0 0 4px;font-size:15px}.case p{margin:3px 0;font-size:14px}.tag{display:inline-block;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:0 8px;margin-right:4px}
+.sw{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:middle;margin-right:5px}
+figure{margin:14px 0}figcaption{color:var(--mute);font-size:13px;margin-top:4px}
+svg text{font-family:ui-monospace,Menlo,Consolas,monospace}
+.pager{display:flex;justify-content:space-between;margin-top:40px;border-top:1px solid var(--line);padding-top:14px;gap:10px}
+.toc{font-size:14px;columns:2;margin:6px 0 10px}.toc a{display:block}
+.theme{float:right;font-size:12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--mute);padding:3px 8px;cursor:pointer}
+@media (max-width:820px){.wrap{grid-template-columns:1fr}nav{position:static;height:auto}main{padding:18px 16px 60px}.case{grid-template-columns:1fr}.case img{width:100%;height:auto}.toc{columns:1}}
+</style><script>
+(function(){try{var t=localStorage.getItem('tat-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}})();
+function toggleTheme(){var d=document.documentElement,c=d.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),n=c==='dark'?'light':'dark';d.dataset.theme=n;try{localStorage.setItem('tat-theme',n)}catch(e){}}
+document.addEventListener('DOMContentLoaded',function(){var s=document.getElementById('q');if(!s)return;s.addEventListener('keydown',function(e){if(e.key==='Enter'&&s.value.trim())location.href='search.html?q='+encodeURIComponent(s.value.trim());});});
+</script></head><body><div class="wrap">
+<nav><div class="brand">TEM-AtomTrace</div><div class="ver">User manual · V7</div><input id="q" class="search" placeholder="Search the manual (Enter)" aria-label="Search the manual">
+<a href="index.html">Overview</a><a href="quickstart.html">Quick start</a><a href="concepts.html">Concepts: stacking and defects</a><a href="interface.html">The window</a><hr><a href="step0.html">0  Image and scale</a><a href="step1.html">1  Detect atoms</a><a href="step2.html">2  Recover missed atoms</a><a href="step3.html">3  Edit by hand, measure angle</a><a href="step4.html">4  Save / load atoms</a><a href="step5.html">5  Find 2D defects</a><a href="step6.html" class=on>6  Boundaries and dislocations</a><a href="export.html">Export image</a><hr><a href="tutorials.html">Tutorials (31 images)</a><a href="files.html">Output files</a><a href="faq.html">Troubleshooting / FAQ</a><a href="about.html">Validation, citing, licence</a><hr><a href="/" target="_blank">Open the app ↗</a></nav>
+<main><button class="theme" onclick="toggleTheme()">Light / dark</button><h1>Step 6: Boundaries and dislocations</h1><p class="lead">Orientation map, grain and twin boundaries, Burgers vectors.</p>
+<h2>Purpose</h2><p>A second, independent analysis that works in any zone axis: local lattice orientation per atom, grains (domains), straight boundaries between them, and dislocations with their Burgers vectors.</p>
+<h2>How it works</h2><ol>
+<li><b>Local lattice</b>: in a projected FCC view the columns form a 2D lattice. For each atom the first-shell neighbour vectors are matched to the reference lattice vectors of the chosen material and zone, rotated by a local angle. This gives the local <b>orientation</b> and a <b>misfit</b> (how far the neighbours are from the ideal positions, as a fraction of the neighbour distance).</li>
+<li><b>Domains</b>: neighbouring atoms with orientations within <code>dom_tol</code> are joined; regions smaller than <code>min_domain</code> atoms are not domains.</li>
+<li><b>Boundaries</b>: atoms with misfit above <code>mis_thr</code> between two domains are fitted with a straight line (at least <code>bnd_len</code> spacings long). Each boundary is classified from the misorientation of the two domains and the boundary direction: coherent twin (Σ3, on {111}), incoherent twin (Σ3, off {111}), translation boundary, low-angle, or general. The boundary plane on each side is reported.</li>
+<li><b>Dislocations</b>: the lattice is indexed with integer coordinates over Delaunay triangles; where a closed loop of atoms does not add up to zero there is a dislocation, and a Burgers circuit M→N→O→P→M is drawn around it. In the perfect reference lattice the same circuit does not close; the closure failure Q→M is the Burgers vector <b>b</b>, given in lattice units and nm. In ⟨110⟩, the ends of stacking faults from step 5 are also marked (yellow ⊥).</li></ol>
+<h2>Parameters</h2>
+<div class="tw"><table class="ref"><thead><tr><th>Parameter</th><th>Default</th><th>Range</th><th>What it does</th></tr></thead><tbody><tr id="k-mis_thr"><td><b>Misfit threshold</b><br><code>mis_thr</code></td><td class="num">0.18</td><td class="num">0.05 – 0.5</td><td>How badly an atom&#x27;s neighbours may deviate from the perfect lattice (as a fraction of the nearest-neighbour distance) before the atom counts as part of a defect or boundary. Lower finds more, but noisy atoms start to appear.</td></tr><tr id="k-dom_tol"><td><b>Orientation tolerance (°)</b><br><code>dom_tol</code></td><td class="num">6</td><td class="num">1 – 15</td><td>Two neighbouring atoms belong to the same grain/domain if their lattice orientations differ by less than this many degrees.</td></tr><tr id="k-min_domain"><td><b>Min. atoms per domain</b><br><code>min_domain</code></td><td class="num">12</td><td class="num">5 – 200</td><td>Smallest number of atoms for a region of one orientation to be called a domain. Smaller regions are treated as part of a boundary or defect.</td></tr><tr id="k-bnd_len"><td><b>Min. boundary length (× atom spacing)</b><br><code>bnd_len</code></td><td class="num">3</td><td class="num">1.5 – 12</td><td>Shortest boundary to report, in units of the atom spacing. Short strips of misfit atoms (point defects, noise) are not boundaries.</td></tr></tbody></table></div>
+<h2>Display switches</h2>
+<p>Draw boundaries · Highlight the atoms of boundaries and dislocation cores · Draw dislocations · Draw the Burgers circuit and b. The perfect-crystal circuit with the closure failure is drawn in the <i>Dislocations</i> tab of the bottom panel.</p>
+<h2>Output</h2><p>Boundaries and Dislocations tabs; <i>Colour by</i> orientation, misfit or domain; downloads <b>Boundaries (.csv)</b>, <b>Dislocations (.csv)</b>, <b>Per-atom lattice map (.csv)</b>.</p>
+<h2>Restrictions</h2><ul><li>Needs the material and zone from step 5. For <code>run step 5 first</code> tutorial cases, run step 5 before step 6 so stacking-fault ends can be found.</li>
+<li>A few flagged atoms at the image border are normal and are not boundaries.</li></ul>
+<h2>See also</h2><p><a href="tutorials.html">Dislocation and boundary tutorials (S1–S11, M1, M2, R1, R2)</a></p>
+<div class="pager"><a href="step5.html">← 5  Find 2D defects</a><a href="export.html">Export image →</a></div></main></div></body></html>
