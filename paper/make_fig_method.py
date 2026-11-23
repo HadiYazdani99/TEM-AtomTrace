@@ -1,14 +1,14 @@
 # Step-by-step method figure (the counterpart of Britton et al. 2024, Figs. 1-5, for TEM-AtomTrace).
-# Every panel is drawn from the real outputs of the V5 code on one image (default: R3, own Ni50Cr29Fe21 film, <110>):
+# Every panel is drawn from the real outputs of the released code on one image (default: R3, own Ni50Cr29Fe21 film, <110>):
 #   (a) step 0  input + calibration      (b) steps 1-2  detected + recovered columns
-#   (c) step 5  {111} layers              (d) step 5  sign of the lateral shift between neighbouring layers
+#   (c) step 5  {111} layers              (d) step 5  sign of the lateral shift between neighboring layers
 #   (e) step 5  cubic (k) / hexagonal (h) layers + stacking letters
 #   (f) step 5  defect type from the run of h layers (no spacing labels: user, 2026-11-06)
 # Output: paper/figures/fig_method.png (+ .pdf).   Usage: python3 paper/figures/make_fig_method.py [case_id]
 import sys, json
 from pathlib import Path
-ROOT = Path(__file__).resolve().parents[1]; V5 = ROOT
-sys.path.insert(0, str(V5)); sys.path.insert(0, str(ROOT / "src"))
+ROOT = Path(__file__).resolve().parents[1]; APP = ROOT
+sys.path.insert(0, str(APP)); sys.path.insert(0, str(ROOT / "src"))
 import numpy as np, matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 sys.path.insert(0, str(Path(__file__).resolve().parent)); import journal_style as js; js.setup()   # journal size, fonts, 500 dpi
 from matplotlib.lines import Line2D
@@ -23,11 +23,11 @@ DEF_COL = {0: "#5b8bd9", 1: "#ff3030", 2: "#ffd21f", 3: "#ff8c1a", 4: "#d050ff",
 DEF_NAME = {1: "CTB", 2: "ISF", 3: "ESF", 4: "MSF"}
 H_COL, K_COL, PLUS, MINUS = "#ff3030", "#5b8bd9", "#00d26a", "#ff4fd8"
 
-c = {q["id"]: q for q in json.load(open(V5 / "validation_images/cases.json"))}[CID]
-if not (V5 / "validation_images" / c["file"]).is_file():
+c = {q["id"]: q for q in json.load(open(APP / "validation_images/cases.json"))}[CID]
+if not (APP / "validation_images" / c["file"]).is_file():
     sys.exit(f"Fig. 2 uses test case {CID} (as-sputtered Ni50Cr29Fe21), which is released after publication of the related study.")
 px = float(c["pxnm"]); mb = int(bool(c.get("mask_bar")))
-s = P.Session((V5 / "validation_images" / c["file"]).read_bytes(), CID); g = s.gray; H, W = g.shape
+s = P.Session((APP / "validation_images" / c["file"]).read_bytes(), CID); g = s.gray; H, W = g.shape
 lo, hi = np.percentile(g, [0.5, 99.5]); gi = np.clip((g - lo) / max(hi - lo, 1e-9), 0, 1)
 d = s.detect({"mask_bar": mb}, 1.0); rc = s.recover(d["pts"], {}, 1.0, {"mask_bar": mb})
 base, rec = rc["base_kept"], rc["recovered"]; xy = np.vstack([base, rec])

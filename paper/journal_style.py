@@ -117,10 +117,10 @@ def scale_bar(ax, x0, y0, length_px, label, h_px=None, fs=SMALL_PT):
 #     square is widened to the box (adjustable="datalim"), the area outside the image is black;
 #   * one scale bar style (scalebar): white bar + white 7 pt label on an opaque black box, bottom left, fixed mm inset;
 #   * one note style (note): 7 pt white text on a black box (65 %), bottom corner;
-#   * keys never sit on a micrograph: a key for one panel goes centred under that panel (key_below), a key shared by
-#     the whole figure goes centred under the figure (key_figure); one row, no frame, 7 pt, same marker sizes;
+#   * keys never sit on a micrograph: a key for one panel goes centered under that panel (key_below), a key shared by
+#     the whole figure goes centered under the figure (key_figure); one row, no frame, 7 pt, same marker sizes;
 #     on plots (axes with ticks) the key sits inside the plot area, no frame (key_plot);
-#   * defect colours and names are the GUI's (DEF_COL, DEF_NAME) in every figure.
+#   * defect colors and names are the GUI's (DEF_COL, DEF_NAME) in every figure.
 DEF_COL = {0: "#5b8bd9", 1: "#ff3030", 2: "#ffd21f", 3: "#ff8c1a", 4: "#d050ff", -1: "#6b7280"}
 DEF_NAME = {0: "bulk (cubic)", 1: "CTB", 2: "ISF", 3: "ESF", 4: "MSF", -1: "undetermined"}
 KEY_KW = dict(frameon=False, fontsize=SMALL_PT, handletextpad=0.4, columnspacing=1.3, borderaxespad=0.0,
@@ -139,7 +139,7 @@ def grid_axes(fig, rows, cols, w_mm, h_mm, left_mm, top_mm, wgap_mm, hgap_mm):
 
 
 def image_panel(ax, img, X=None, Y=None, interpolation="lanczos"):
-    """Grey micrograph filling the whole axes box (limits widened to the box shape), no ticks, black outside."""
+    """Gray micrograph filling the whole axes box (limits widened to the box shape), no ticks, black outside."""
     H, W = img.shape[:2]
     ax.imshow(img, cmap="gray", vmin=0, vmax=1, interpolation=interpolation)
     ax.set_xlim(*(X or (0, W))); ax.set_ylim(*((Y[1], Y[0]) if Y else (H, 0)))
@@ -219,14 +219,14 @@ def _arrow_handler():
 
 
 def key_below(ax, handles, gap_mm=1.4, ncol=None, **kw):
-    """Key of one panel, centred just under it (one row, no frame)."""
+    """Key of one panel, centered just under it (one row, no frame)."""
     _, hmm = _ax_mm(ax); k = dict(KEY_KW); k.update(kw)
     return ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -gap_mm / hmm), ncol=ncol or len(handles),
                      handler_map=_arrow_handler(), **k)
 
 
 def key_figure(fig, handles, y_mm=1.5, ncol=None, x=0.5, title=None):
-    """Key shared by the whole figure, centred under all panels (one row, no frame)."""
+    """Key shared by the whole figure, centered under all panels (one row, no frame)."""
     FH = fig.get_size_inches()[1] / MM
     kw = dict(KEY_KW)
     if title: kw.update(title=title, title_fontsize=SMALL_PT, alignment="center")

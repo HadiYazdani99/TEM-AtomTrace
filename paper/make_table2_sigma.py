@@ -1,13 +1,13 @@
-# Table 2 of draft 4: positional uncertainty of each experimental <110> image, after Britton et al. 2024 (Table 1):
+# Table S2 of the article: positional uncertainty of each experimental <110> image, after Britton et al. 2024 (Table 1):
 # a 2D primitive lattice (basis (a/4)<112>: equal lengths a*sqrt(6)/4, 70.53 deg apart) is least-squares fitted to the
 # columns of a defect-free patch inside one twin domain; sigma = mean distance of the columns from the fitted lattice.
-# Patch: the disc (radius 3 -> 0.8 nm, first size that works) with the most columns, no column labelled as a defect by
-# step 5 and at most 10 % undetermined, centres on a grid; columns are the V5 default positions (detect + recover).
+# Patch: the disc (radius 3 -> 0.8 nm, first size that works) with the most columns, no column labeled as a defect by
+# step 5 and at most 10 % undetermined, centers on a grid; columns are the default positions (detect + recover).
 # Usage: python3 paper/figures/make_table2_sigma.py   -> prints a Markdown table and writes table2_sigma.csv
 import sys, json, csv
 from pathlib import Path
-ROOT = Path(__file__).resolve().parents[1]; V5 = ROOT
-sys.path.insert(0, str(V5)); sys.path.insert(0, str(ROOT / "src"))
+ROOT = Path(__file__).resolve().parents[1]; APP = ROOT
+sys.path.insert(0, str(APP)); sys.path.insert(0, str(ROOT / "src"))
 import numpy as np
 from scipy.spatial import cKDTree
 import pipeline as P
@@ -35,12 +35,12 @@ def fit_lattice(xy, a_px):
     angle = np.degrees(np.arccos(abs(B[:, 0] @ B[:, 1]) / l1 / l2)); angle = angle if angle < 90 else 180 - angle
     return r.mean(), max(l1, l2) / min(l1, l2), angle, (l1 + l2) / 2
 
-cases = json.load(open(V5 / "validation_images/cases.json")); rows = []
+cases = json.load(open(APP / "validation_images/cases.json")); rows = []
 for n, c in enumerate(cases, 1):
     if n < 16 or c["zone"] != "<110>": continue
     if c.get("released") is False: rows.append(dict(n=n, id=c["id"], pxnm=c["pxnm"], N="not released")); continue
     px = float(c["pxnm"]); a = float(c["material"]); mb = int(bool(c.get("mask_bar")))
-    s = P.Session((V5 / "validation_images" / c["file"]).read_bytes(), c["id"])
+    s = P.Session((APP / "validation_images" / c["file"]).read_bytes(), c["id"])
     d = s.detect({"mask_bar": mb}, 1.0); rc = s.recover(d["pts"], {}, 1.0, {"mask_bar": mb}); xy = np.vstack([rc["base_kept"], rc["recovered"]])
     th = pick_layer_angle(xy, px)["theta"]; tk = auto_knobs(xy, th, 3)
     st = analyze_array(xy, px, min_abs=tk["min_abs"], min_len=tk["min_len"], period_px=tk["period_px"], theta=th); lab = np.asarray(st["label"])

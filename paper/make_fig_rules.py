@@ -1,6 +1,6 @@
-# Fig. 1 (workflow) and Fig. 3 (stacking rules) for draft 4.
+# Fig. 1 (workflow) and Fig. 3 (stacking rules) of the article.
 #   fig_workflow.png : steps 0-6 of TEM-AtomTrace with input -> output of each step (counterpart of Britton 2024 Fig. 1)
-#   fig_rules.png    : edge-on {111} stacks for perfect FCC, CTB, ISF, ESF and a 3-layer MSF; every column coloured by
+#   fig_rules.png    : edge-on {111} stacks for perfect FCC, CTB, ISF, ESF and a 3-layer MSF; every column colored by
 #                      the rule the program applies (k = shift sign kept, h = reversed), the shift sign of each interface,
 #                      the defect type from the run of h layers and whether the twin variant flips (counterpart of their Fig. 3)
 # Usage: python3 paper/figures/make_fig_rules.py

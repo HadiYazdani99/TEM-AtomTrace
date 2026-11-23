@@ -1,7 +1,7 @@
 # Paper Fig. 7: 2D-PTM (Britton et al. 2024) vs TEM-AtomTrace on identical input, four tutorial cases in a 2 x 2 grid.
-# Each case = two panels over the same grey image: 2D-PTM structure labels | TEM-AtomTrace result. Drawn natively at the
+# Each case = two panels over the same gray image: 2D-PTM structure labels | TEM-AtomTrace result. Drawn natively at the
 # journal size (190 mm wide, 500 dpi, text >= 7 pt; journal_style.py) from the same computation as the per-case
-# comparison figures (make_compare_2dptm.compute: 2D-PTM's own output, V5 with the GUI calls and default knobs).
+# comparison figures (make_compare_2dptm.compute: 2D-PTM's own output, TEM-AtomTrace with the GUI calls and default knobs).
 #   (a) K5b  Co superalloy, extrinsic fault: 2D-PTM shows two HCP rows; TEM-AtomTrace names an ESF        (step 5)
 #   (b) N1c  CrMnFeCoNi nanotwins: one HCP row per twin plane; TEM-AtomTrace gives CTBs and spacings     (step 5)
 #   (c) R6   own Ni54Fe46 at 253.5 px/nm: 2D-PTM half-size run (full size failed); TEM-AtomTrace 8 CTBs (step 5)

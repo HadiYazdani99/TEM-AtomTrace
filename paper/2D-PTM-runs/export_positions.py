@@ -1,6 +1,6 @@
-"""TEM-AtomTrace V7 columns (detect + recover, default settings, exactly as benchmark.py) for the 840 benchmark images,
+"""TEM-AtomTrace columns (detect + recover, default settings, exactly as benchmark.py) for the 840 benchmark images,
 written in 2D-PTM's coordinate convention (p2dshift: x + 1, H - y; the image is flipped upside down in 2D-PTM), so that
-2D-PTM's template matching can be run on our columns (labelling-only test).
+2D-PTM's template matching can be run on our columns (labeling-only test).
     python3 2D-PTM-runs/export_positions.py  -> 2D-PTM-runs/pos_bench/<name>_pos.csv (no file when detection failed)"""
 import sys, json
 from pathlib import Path
