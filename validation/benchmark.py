@@ -5,7 +5,7 @@ positions, slow background, weak columns and white noise, then runs the same cal
 scripts (detect -> recover -> pick_layer_angle -> auto_knobs -> analyze_array -> defect_planes -> twin_spacings)
 and scores them against the ground truth.
 
-    cd app_v4 && python3 validation/benchmark.py            # full grid -> validation/benchmark_out/
+    python3 validation/benchmark.py            # (from the package folder) full grid -> validation/benchmark_out/
     python3 validation/benchmark.py quick                   # 1 seed, few conditions
 
 Scores per image: column recall / precision / rms position error (detect only and after recovery), defect-plane
@@ -17,8 +17,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy.spatial import cKDTree
-HERE = Path(__file__).resolve().parent; V4 = HERE.parent; ROOT = V4.parent
-sys.path.insert(0, str(V4)); sys.path.insert(0, str(V4 / "src")); sys.path.insert(0, str(ROOT / "src"))
+HERE = Path(__file__).resolve().parent; APP = HERE.parent
+sys.path.insert(0, str(APP)); sys.path.insert(0, str(APP / "src"))
 import pipeline as P
 from stack_angle import pick_layer_angle
 from stacking import analyze_array, defect_planes, auto_knobs, twin_spacings
@@ -98,7 +98,7 @@ def run_one(pxnm, snr, weak, seed, theta, n_layers=40, nx=40, save=None):
     W = int(2 * half * pxnm); xy = (Q + half) * pxnm
     keep = (xy > -10).all(1) & (xy < W + 10).all(1); xy, lay_t = xy[keep], lay_t[keep]
     amp = np.where(rng.random(len(xy)) < weak, 0.4, 1.0)
-    sigma = 0.22 * p_nm * pxnm                                                    # column s.d. = 0.22 nearest-neighbour distance
+    sigma = 0.22 * p_nm * pxnm                                                    # column s.d. = 0.22 nearest-neighbor distance
     img = render(xy, (W, W), sigma, amp, rng, snr)
     buf = io.BytesIO(); Image.fromarray(img).save(buf, "PNG")
     s = P.Session(buf.getvalue(), "bench"); tm = time.time()

@@ -1,8 +1,8 @@
-# Run tutorial cases (validation_images/cases.json) through the same V4 calls as the GUI: detect -> recover -> step 5
+# Run tutorial cases (validation_images/cases.json) through the same calls as the GUI: detect -> recover -> step 5
 # (automatic {111} angle + auto knobs). Writes validation/cases_out/<id>_step5.png and prints the defect planes.
-# Usage (from app_v4/):  python3 validation/run_cases.py W2a W2i ...   (no ids = all <110> paper cases)
+# Usage (from the package folder):  python3 validation/run_cases.py W2a W2i ...   (no ids = all <110> paper cases)
 import sys, json, os
-APP = str(__import__("pathlib").Path(__file__).resolve().parents[1]); sys.path.insert(0, APP); sys.path.insert(0, APP + "/../src"); sys.path.insert(0, APP + "/src")
+APP = str(__import__("pathlib").Path(__file__).resolve().parents[1]); sys.path.insert(0, APP); sys.path.insert(0, APP + "/src")
 import numpy as np, matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 import pipeline as P
 from stack_angle import pick_layer_angle

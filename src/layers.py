@@ -18,7 +18,7 @@ def _sharpness(xy, th):
 def best_angle(xy, rng=90.0, prefer=12.0, prefer_ratio=0.9, step=0.25):
     """Layer angle in degrees. Searches -rng..+rng. The near-horizontal best (within +-prefer) is kept
     when it is at least prefer_ratio as sharp as the global best, so images whose layers are almost
-    horizontal give the same angle as the old +-12 deg search. rng <= prefer = old behaviour."""
+    horizontal give the same angle as the old +-12 deg search. rng <= prefer = old behavior."""
     ths = np.arange(-rng, rng + 0.01, step)
     S = np.array([_sharpness(xy, t) for t in ths])
     near = np.abs(ths) <= prefer

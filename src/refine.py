@@ -73,7 +73,7 @@ def match(a, b, tol):
 def contrast_z(im, pts, sp, r_in=0.25, ring=(0.5, 0.75)):
     """Raw-image evidence for a column at each point (x,y).
     z = (mean inside disc - mean in surrounding ring) / expected noise of that difference.
-    Noise sigma = robust std of the high-passed raw image in a local neighbourhood."""
+    Noise sigma = robust std of the high-passed raw image in a local neighborhood."""
     hp = im - ndi.gaussian_filter(im, 1.2)
     sig = np.sqrt(ndi.gaussian_filter(hp ** 2, sp * 1.5))      # local noise sigma map
     R = int(np.ceil(ring[1] * sp)) + 1

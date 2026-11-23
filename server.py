@@ -178,7 +178,7 @@ def stacking():
     if per not in (None, "", 0, "0"): kw["period_px"] = float(per)
     min_plane = int(j["params"].get("min_plane_atoms", 12)); tuned = None; pick = None
     with LOCK:
-        if "theta" not in kw:                  # automatic angle: check both edge-on {111} sets (V4)
+        if "theta" not in kw:                  # automatic angle: check both edge-on {111} sets
             pick = pick_layer_angle(xy, px, kw.get("deg_poly", 3)); kw["theta"] = pick["theta"]
         if j["params"].get("tune"):
             # estimate the data-dependent knobs at this angle (manual or automatically found) and use them
@@ -263,7 +263,7 @@ def _clean(o):
 
 @app.post("/api/lattice")
 def lattice():
-    """V3: local lattice analysis -> orientation, misfit, domains, boundaries (coherent / incoherent), dislocations."""
+    """Step 6: local lattice analysis -> orientation, misfit, domains, boundaries (coherent / incoherent), dislocations."""
     j = request.json
     xy = np.array(j["atoms"], float).reshape(-1, 2)
     if len(xy) < 60: abort(400, "need at least 60 atoms")
@@ -275,7 +275,7 @@ def lattice():
         if zone == "auto":
             zinfo = classify_zone(xy, px, a); zone = zinfo["zone"]
         if zone not in ("<110>", "<111>", "<100>"):
-            abort(400, "viewing direction not recognised as FCC <110>, <111> or <100>; set it by hand if you are sure")
+            abort(400, "viewing direction not recognized as FCC <110>, <111> or <100>; set it by hand if you are sure")
         res = L3.analyze_lattice(xy, px, zone, a, mis_thr=float(prm.get("mis_thr", 0.18)), dom_tol=float(prm.get("dom_tol", 6.0)),
                                  min_domain=int(prm.get("min_domain", 12)), min_len=float(prm.get("min_len", 3.0)))
         dis = list(res["dislocations"]); stack_note = None

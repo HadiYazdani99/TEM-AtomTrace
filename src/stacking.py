@@ -110,7 +110,7 @@ def analyze_array(xy, pxnm, conf=0.35, min_len=8, sig_p=2.5, min_abs=0.12, deg_p
             # ESF: this k layer sits between two h layers
             l, x = lay[i], xp[i]
             if Tat(l - 1, x) == 1 and Tat(l + 1, x) == 1 and Tat(l - 2, x) != 1 and Tat(l + 2, x) != 1:
-                lab[i] = 0  # the middle layer itself stays bulk-coloured; ESF marks the two h layers
+                lab[i] = 0  # the middle layer itself stays bulk-colored; ESF marks the two h layers
             continue
         l, x = lay[i], xp[i]
         up = 0
@@ -202,7 +202,7 @@ def twin_spacings(planes, lay, lab, xp, pxnm, max_k_gap=1, undet_frac=0.5):
          is itself a twin boundary and splits the distance.
       5. A defect touching a CTB is merged with it; the parity of the total decides. If the group has one odd
          member, the boundary is placed at that member (the even faults next to it do not flip anything).
-      6. Faults do not shorten the spacing: centre-to-centre distance including faulted layers.
+      6. Faults do not shorten the spacing: center-to-center distance including faulted layers.
       7. If a layer between two boundaries is mostly undetermined (> undet_frac in the shared x range)
          the parity is unknown: the spacing is flagged uncertain and left out of the statistics.
       8. Defects are merged only if they overlap laterally (same x range).
@@ -265,7 +265,7 @@ def layer_spacing_check(r, pxnm, a_nm, tol=0.08):
 
 
 def defect_planes(r, min_atoms=12):
-    """Group labelled atoms into planar defects (see planes_from_arrays)."""
+    """Group labeled atoms into planar defects (see planes_from_arrays)."""
     return planes_from_arrays(r["L"]["xp"], r["L"]["yp"], r["L"]["layer"], r["label"], r["pxnm"], min_atoms)
 
 
@@ -273,7 +273,7 @@ if __name__ == "__main__":
     import sys, csv
     from pathlib import Path
     out = Path(__file__).resolve().parent.parent / "data/out/stacking"; out.mkdir(parents=True, exist_ok=True)
-    for n in sys.argv[1:] or ["img1", "img2", "img3", "img4", "img5", "img6"]:
+    for n in sys.argv[1:]:
         r = analyze(n); planes = defect_planes(r)
         c = {k: int((r["label"] == k).sum()) for k in NAMES}
         print(n, "layers", r["n_layers"], {NAMES[k]: v for k, v in c.items()})

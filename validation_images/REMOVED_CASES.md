@@ -1,6 +1,6 @@
-# Tutorial cases removed from the app (user review, 2026-11-04)
+# Candidate tutorial cases that were not used
 
-Judged not usable by the user after testing in the GUI (2026-11-04/05). The three Karpstein 2026 inclined-fault panels (K5f, K5g, K8c) were dropped in V5 because an inclined fault cannot be read by an edge-on stacking method; Karpstein et al. 2026 type such faults from the superimposed lattices near the top surface (future work). The images themselves are not included in this release; the list documents which candidate panels were tried and why they were not used.
+These panels were judged not usable after testing in the GUI. The three Karpstein 2026 inclined-fault panels (K5f, K5g, K8c) were not used because an inclined fault cannot be read by an edge-on stacking method; Karpstein et al. 2026 type such faults from the superimposed lattices near the top surface (future work). The images themselves are not included in this release; the list documents which candidate panels were tried and why they were not used.
 
 | id | Title | File (whole panel as published) | px/nm | Authors' ground truth / note |
 |---|---|---|---|---|
@@ -24,4 +24,4 @@ Judged not usable by the user after testing in the GUI (2026-11-04/05). The thre
 | K5f | Inclined intrinsic fault (SISF), not edge-on, Co superalloy (Karpstein 2026, Fig 5f) | K5f_Karpstein2026_F5f_SISF_inclined.png | 87.0 | Run step 5 (Detect defects). The fault plane is inclined to the beam, so the stacking reader should find NO planar defect. |
 | K5g | Inclined extrinsic fault (SESF), not edge-on, Co superalloy (Karpstein 2026, Fig 5g) | K5g_Karpstein2026_F5g_SESF_inclined.png | 87.0 | Run step 5 (Detect defects). Inclined fault: NO planar defect expected. |
 | K8c | Inclined extrinsic fault (ESF), GaP (Karpstein 2026, Fig 8c) | K8c_Karpstein2026_F8c_GaP_ESF_inclined.png | 58.0 | Run step 5 (Detect defects). Inclined fault: NO planar defect expected. |
-| Z2d | Twin-boundary region, Ni superalloy, overview, noisy (Zhang 2020, Fig 2d) | Z2d_Zhang2020_F2d_overview_edited.png | 26.0 | Removed 2026-11-06 (user): does not work yet, 66 % of the columns undetermined at 26 px/nm and the twin boundary not found. Image file kept; to be fixed and restored later. |
+| Z2d | Twin-boundary region, Ni superalloy, overview, noisy (Zhang 2020, Fig 2d) | Z2d_Zhang2020_F2d_overview_edited.png | 26.0 | Not used: 66 % of the columns undetermined at 26 px/nm and the twin boundary not found. |

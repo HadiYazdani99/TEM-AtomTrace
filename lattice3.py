@@ -1,10 +1,10 @@
-"""V3 local-lattice analysis for FCC projections (label-free): orientation, misfit, domains,
+"""Local-lattice analysis for FCC projections (label-free): orientation, misfit, domains,
 boundary segments (coherent / incoherent / general) and dislocations.
 
 Idea: in a projected FCC view (<110>, <111>, <100>) the atom columns form a 2D Bravais lattice. Every atom's first-shell
-neighbour vectors are matched to the reference lattice vectors rotated by a local angle theta_i. That gives
+neighbor vectors are matched to the reference lattice vectors rotated by a local angle theta_i. That gives
   * theta_i  : local lattice orientation (period 180/60/90 deg for <110>/<111>/<100>)
-  * misfit_i : how badly the neighbours fit the reference (units of the shortest lattice vector)
+  * misfit_i : how badly the neighbors fit the reference (units of the shortest lattice vector)
 Domains = connected atoms with the same orientation and low misfit. Boundaries = ridges of high misfit between domains
 (this also catches pure translations, e.g. Sigma3 boundaries seen along <111> where both grains look identical).
 Dislocations = Burgers-circuit closure (integer lattice indexing) on Delaunay triangles + stacking-fault ends (<110>).
@@ -31,7 +31,7 @@ def ref_vectors(zone, B):
     V = np.array([m * B[0] + n * B[1] for m in range(-3, 4) for n in range(-3, 4) if (m, n) != (0, 0)])
     L = np.linalg.norm(V, axis=1); cut = {"<110>": 1.2, "<111>": 1.05, "<100>": 1.45}[zone] * L.min()
     # <100>: first AND second shell (a/2 along the axes and a/sqrt2 along the diagonals, 1.41 x), so that the next unmatched shell
-    # (2 x) lies beyond the neighbour radius 1.3 x Lmax, as in <110> and <111>; with the first shell only, jittered
+    # (2 x) lies beyond the neighbor radius 1.3 x Lmax, as in <110> and <111>; with the first shell only, jittered
     # diagonals fell inside the radius and became false misfits once the global scale fit was corrected (2026-11-12)
     return V[L <= cut]
 
@@ -74,7 +74,7 @@ def global_fit(xy, V, pxnm, period):
     if len(vec) > 1500: vec = vec[rng.choice(len(vec), 1500, replace=False)]
 
     L0 = np.linalg.norm(V * pxnm, axis=1).min()     # outlier cap from the UNSCALED template: a cap that shrank with s
-                                                     # favoured small s whenever some neighbours match no template vector
+                                                     # favored small s whenever some neighbors match no template vector
                                                      # (e.g. <100> diagonals inside the 1.45 d1 cutoff gave s = 0.91-0.945)
 
     def cost(s, ths):
@@ -131,7 +131,7 @@ def analyze_lattice(xy, pxnm, zone, a_nm, mis_thr=0.18, dom_tol=6.0, min_domain=
     domain = np.array([remap.get(c, -1) if okatom[i] else -1 for i, c in enumerate(lab)])
     defect = ~edge & (mis > mis_thr)
     cross = ~edge[ii] & ~edge[jj] & (adiff(theta[ii], theta[jj], period) >= dom_tol)
-    contact = np.zeros(N, bool); contact[ii[cross]] = True; contact[jj[cross]] = True       # neighbours with different lattice orientation
+    contact = np.zeros(N, bool); contact[ii[cross]] = True; contact[jj[cross]] = True       # neighbors with different lattice orientation
     domains = []
     for k in range(len(order)):
         m = domain == k
@@ -223,7 +223,7 @@ def plane_name(zone, phi_crystal):
 
 
 def tls_line(P, L1, w=None):
-    """Robust total-least-squares line (iterative trimming at 2.5 robust sigma). Returns centre, unit direction, rms, mask."""
+    """Robust total-least-squares line (iterative trimming at 2.5 robust sigma). Returns center, unit direction, rms, mask."""
     keep = np.ones(len(P), bool); w = np.ones(len(P)) if w is None else w
     for _ in range(4):
         q = P[keep]; ww = w[keep] / w[keep].sum(); c = (q * ww[:, None]).sum(0)
@@ -240,14 +240,14 @@ def interface_fit(res, band, da, db, L1):
     """Boundary line from the atoms themselves: every atom near the band is assigned to the domain whose lattice it sits on
     (registry against the nearest atoms of each domain), and the line is fitted through the midpoints of the bonds that
     cross from one domain to the other. Independent of how wide or lopsided the high-misfit band is.
-    Returns (centre, direction, rms_px, n_midpoints) or None when the two sides cannot be told apart."""
+    Returns (center, direction, rms_px, n_midpoints) or None when the two sides cannot be told apart."""
     ctx = res["_ctx"]; xy = ctx["xy"]; Bpx = ctx["Bpx"]; th = res["theta"]; tree = cKDTree(xy)
     reg = set()
     for lst in tree.query_ball_point(band, 3.0 * L1): reg.update(lst)
     reg = np.array(sorted(reg))
     if len(reg) < 12: return None
     # the atom and its first shell are scored together: a twin shares 1/3 of its sites with the matrix (Sigma3 coincidence),
-    # so a single atom can sit on both lattices, but its neighbourhood cannot
+    # so a single atom can sit on both lattices, but its neighborhood cannot
     shell = tree.query_ball_point(xy[reg], 1.25 * L1)
     resid = np.full((len(reg), 2), np.inf)
     for s, dk in enumerate((da, db)):
@@ -287,7 +287,7 @@ def interface_fit(res, band, da, db, L1):
 def dominant_line(P, L1, tol=0.75, n_pairs=600, min_in=8):
     """Line through the largest set of collinear points (within tol spacings), refined by TLS on those points.
     Used when the boundary midpoints form several parallel lines, e.g. a twin boundary next to the boundaries of
-    thin lamellae of the same two orientations. Deterministic (fixed seed). Returns (centre, direction, rms, mask) or None."""
+    thin lamellae of the same two orientations. Deterministic (fixed seed). Returns (center, direction, rms, mask) or None."""
     n = len(P)
     if n < min_in: return None
     rng = np.random.default_rng(0); best = None
@@ -318,7 +318,7 @@ def split_by_direction(xy, mem, L1, Lmax, r=4.0, tol=20.0):
     if rest.max() >= 0.2 * h.max(): pk.append(int(np.argmax(rest)))
     if len(pk) == 1: return [mem]
     cen = np.array(pk) * 5 + 2.5; grp = np.argmin(d2(np.where(ok, ang, 0)[:, None], cen[None]), 1)
-    if (~ok).any(): grp[~ok] = grp[ok][cKDTree(P[ok]).query(P[~ok])[1]]                  # atoms without a direction join their nearest neighbour's arm
+    if (~ok).any(): grp[~ok] = grp[ok][cKDTree(P[ok]).query(P[~ok])[1]]                  # atoms without a direction join their nearest neighbor's arm
     out = []
     for g in range(len(pk)):
         idx = np.nonzero(grp == g)[0]
@@ -337,7 +337,7 @@ def split_by_direction(xy, mem, L1, Lmax, r=4.0, tol=20.0):
 def spurious_band(cls, p0, p1, n, width_L1, L1, edge_tree, edge_min=4.0, aspect_min=1.5, dens_min=2.5):
     """A 'translation boundary / planar-fault band' (same orientation on both sides) is only a strip of badly fitted
     atoms, so noise makes them too. Returns the reason it is not a real band, or None. Only this class is filtered.
-    - along the crystal edge: mean distance from the line to the edge atoms < edge_min spacings (missing neighbours,
+    - along the crystal edge: mean distance from the line to the edge atoms < edge_min spacings (missing neighbors,
       dark / blurred rows at the image border raise the misfit there);
     - a blob, not a line: length / width < aspect_min;
     - scattered atoms: fewer than dens_min flagged atoms per spacing along the line (a real fault is a continuous row).
@@ -401,7 +401,7 @@ def find_boundaries(res, min_len=3.0):
             fit = interface_fit(res, q, m["da"], m["db"], L1) if (m["da"] is not None and m["db"] is not None and m["da"] != m["db"]) else None
             if fit is not None:                       # line between the two lattices (registry switch)
                 cq, u, rms, nfit = fit; method = "domain interface"
-            else:                                     # same lattice on both sides (fault band) or one side unresolved: centre line of the band
+            else:                                     # same lattice on both sides (fault band) or one side unresolved: center line of the band
                 cq, u, rms, keep = tls_line(q, L1); nfit = int(keep.sum()); method = "misfit band"
             if u[0] < 0 or (u[0] == 0 and u[1] < 0): u = -u
             phi = float(np.degrees(np.arctan2(u[1], u[0])) % 180)
@@ -494,7 +494,7 @@ def burgers_circuit(res, th, pos, b_lat, sizes=(3.0, 3.5, 2.5, 4.0, 4.5)):
     step_px = lambda e, t: rot(t)[0] @ Bpx.T @ e
     a_, b_ = step_px(e1, thm), step_px(e2, thm)
     if a_[0] * b_[1] - a_[1] * b_[0] < 0: e1, e2 = e2, e1                # walk in the same sense as the annulus circuits of find_dislocations
-    for h in sizes:                                                    # half-size of the rectangle, in nearest-neighbour spacings
+    for h in sizes:                                                    # half-size of the rectangle, in nearest-neighbor spacings
         n1 = max(2, int(round(2 * h * L1 / np.linalg.norm(Bpx.T @ e1)))); n2 = max(2, int(round(2 * h * L1 / np.linalg.norm(Bpx.T @ e2))))
         corner = pos - 0.5 * n1 * step_px(e1, thm) - 0.5 * n2 * step_px(e2, thm)
         d0, M = tree.query(corner)
@@ -524,7 +524,7 @@ def burgers_circuit(res, th, pos, b_lat, sizes=(3.0, 3.5, 2.5, 4.0, 4.5)):
 
 
 def sf_partials(xp, yp, lay, lab, p, theta_deg, pxnm, min_atoms=8, margin=2.5):
-    """Shockley-type partial dislocations at the ends of stacking-fault planes in <110> (layer analysis from V2).
+    """Shockley-type partial dislocations at the ends of stacking-fault planes in <110> (layer analysis of step 5).
     Burgers vector estimated from the registry jump (in units of the in-row period p) across the core."""
     names = {1: "CTB", 2: "ISF", 3: "ESF", 4: "MSF"}; th = np.radians(theta_deg); out = []; skipped = 0
     for k in (1, 2, 3, 4):

@@ -173,58 +173,58 @@
  "50/1.5": {
   "default": {
    "n": 79,
-   "found": 78,
-   "pred": 83
+   "found": 79,
+   "pred": 79
   },
   "min_abs x0.75": {
    "n": 79,
-   "found": 78,
-   "pred": 83
+   "found": 79,
+   "pred": 80
   },
   "min_abs x1.25": {
    "n": 79,
-   "found": 78,
-   "pred": 83
+   "found": 79,
+   "pred": 79
   },
   "conf 0.25": {
    "n": 79,
-   "found": 78,
-   "pred": 84
+   "found": 79,
+   "pred": 80
   },
   "conf 0.45": {
    "n": 79,
-   "found": 78,
-   "pred": 82
+   "found": 79,
+   "pred": 79
   },
   "sig_p 2.0": {
    "n": 79,
-   "found": 78,
-   "pred": 84
+   "found": 79,
+   "pred": 80
   },
   "sig_p 3.0": {
    "n": 79,
-   "found": 78,
-   "pred": 82
+   "found": 79,
+   "pred": 79
   },
   "n_min x0.67": {
    "n": 79,
-   "found": 78,
-   "pred": 83
+   "found": 79,
+   "pred": 80
   },
   "n_min x1.33": {
    "n": 79,
-   "found": 78,
-   "pred": 83
+   "found": 79,
+   "pred": 79
   },
   "N_plane x0.67": {
    "n": 79,
-   "found": 76,
-   "pred": 88
+   "found": 78,
+   "pred": 81
   },
   "N_plane x1.33": {
    "n": 79,
    "found": 79,
-   "pred": 81
+   "pred": 79
   }
  }
 }

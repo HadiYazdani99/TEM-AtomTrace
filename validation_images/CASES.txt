@@ -1,8 +1,8 @@
-TEM-AtomTrace version 7: the 31 tutorial / validation cases
+TEM-AtomTrace 1.0.0: the 31 tutorial / validation cases
 Generated from cases.json (the list the app shows in step 0, 'Tutorial / validation images').
 S = synthetic images (+ exact atom CSV), M = molecular-dynamics structures projected to 2D (+ atom CSV),
 R1-R2 = open HAADF data, R3-R6 = our own micrographs, other ids = panels cropped from CC BY 4.0 papers.
-Sources and licences: SOURCES.md. Published panels keep their CC BY 4.0 licence (not the code licence).
+Sources and licenses: SOURCES.md. Published panels keep their CC BY 4.0 license (not the code license).
 
  1. S1  S1_synthetic_CTB_110.png  (+ _atoms.csv)
     title:    Coherent twin boundary, ⟨110⟩ (synthetic)
@@ -185,7 +185,7 @@ Sources and licences: SOURCES.md. Published panels keep their CC BY 4.0 licence 
 28. R3  R3_NiCrFe_assputtered_3088.jpg
     status:   image not included in version 1.0.0; released after publication of the related study.
     title:    As-sputtered Ni50Cr29Fe21, 15 Mx, 3088 (own, unpublished)
-    image:    Our TEM image (as-sputtered ternary Ni50Cr29Fe21, DRAGONS cycle 2, unpublished), <110>, thin twin lamellae.
+    image:    Our TEM image (as-sputtered ternary Ni50Cr29Fe21, unpublished), <110>, thin twin lamellae.
     settings: 150.0 px/nm, a = 0.357 nm, zone <110>
     expected: No isolated boundary and no dislocation. Use step 5 (stacking faults / twins) on this image.
     source:   Image: our own micrograph (unpublished).
@@ -193,7 +193,7 @@ Sources and licences: SOURCES.md. Published panels keep their CC BY 4.0 licence 
 29. R4  R4_NiCrFe_assputtered_3090.jpg
     status:   image not included in version 1.0.0; released after publication of the related study.
     title:    As-sputtered Ni50Cr29Fe21, 30 Mx, 3090 (own, unpublished)
-    image:    Our TEM image (as-sputtered ternary Ni50Cr29Fe21, DRAGONS cycle 2, unpublished), <110>, thin twin lamellae.
+    image:    Our TEM image (as-sputtered ternary Ni50Cr29Fe21, unpublished), <110>, thin twin lamellae.
     settings: 147.0 px/nm, a = 0.357 nm, zone <110>
     expected: No isolated boundary, no dislocation (an earlier false 1.2 nm Burgers vector must not return).
     source:   Image: our own micrograph (unpublished).
@@ -201,7 +201,7 @@ Sources and licences: SOURCES.md. Published panels keep their CC BY 4.0 licence 
 30. R5  R5_NiCrFe_assputtered_3083.jpg
     status:   image not included in version 1.0.0; released after publication of the related study.
     title:    As-sputtered Ni50Cr29Fe21, 30 Mx, 3083 (own, unpublished)
-    image:    Our TEM image (as-sputtered ternary Ni50Cr29Fe21, DRAGONS cycle 2, unpublished), <110>.
+    image:    Our TEM image (as-sputtered ternary Ni50Cr29Fe21, unpublished), <110>.
     settings: 299.0 px/nm, a = 0.357 nm, zone <110>
     expected: Unverified: earlier 3 boundary pieces (2 unclassified, 1 CTB). Judge by eye.
     source:   Image: our own micrograph (unpublished).
@@ -210,5 +210,5 @@ Sources and licences: SOURCES.md. Published panels keep their CC BY 4.0 licence 
     title:    Ni54Fe46, DF 25 Mx, 0715 (own, Yazdani 2026 Acta Mater.)
     image:    Our NiFe TEM image (from the Acta Materialia paper), <110>.
     settings: 253.5 px/nm, a = 0.3524 nm, zone <110>
-    expected: Two twin-related domains (~148 vs ~79 deg in colour by orientation), no clean boundary line, no dislocation.
+    expected: Two twin-related domains (~148 vs ~79 deg in color by orientation), no clean boundary line, no dislocation.
     source:   Image: our own micrograph (NiFe sample of Yazdani et al., Acta Mater. 306 (2026) 121890, https://doi.org/10.1016/j.actamat.2025.121890).

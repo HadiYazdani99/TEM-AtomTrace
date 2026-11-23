@@ -1,7 +1,7 @@
 """Parameterised detection pipeline for the GUI (every knob is an argument).
 
 Same algorithms as src/atoms.py + src/refine.py (validated), but with all constants exposed.
-With DEFAULTS they reproduce the batch results (baseline 3409 atoms on img1; recovery -> 3909).
+With the default parameters, the GUI and the batch scripts give identical results.
 """
 import io, sys
 from pathlib import Path
@@ -11,7 +11,7 @@ from scipy.spatial import cKDTree
 from skimage import feature
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 import atoms as A
 from refine import windowed_bragg, contrast_z
 
@@ -20,13 +20,13 @@ DETECT_DEFAULTS = dict(
     smooth_f=0.18,        # noise-smoothing sigma  (x spacing)
     bg_f=0.9,             # background-removal sigma (x spacing)
     norm_f=3.0,           # local-contrast normalisation window (x spacing)
-    thresh_rel=0.15,      # peak threshold, fraction of max normalised response
+    thresh_rel=0.15,      # peak threshold, fraction of max normalized response
     thresh_abs=0.30,      # + absolute offset
     min_dist_f=0.45,      # min distance between peaks (x spacing)
     border_f=0.5,         # ignore this margin at image edge (x spacing)
-    refine=1, refine_f=0.4,   # centre-of-mass sub-pixel refinement radius (x spacing)
-    min_nb=3, nb_radius_f=1.6,  # isolated-peak filter: >= min_nb neighbours within radius
-    invert=0,             # 1 = atomic columns are dark (e.g. bright-field / HRTEM): analyse the inverted image
+    refine=1, refine_f=0.4,   # center-of-mass sub-pixel refinement radius (x spacing)
+    min_nb=3, nb_radius_f=1.6,  # isolated-peak filter: >= min_nb neighbors within radius
+    invert=0,             # 1 = atomic columns are dark (e.g. bright-field / HRTEM): analyze the inverted image
     mask_bar=1,           # blank the scale bar + label
 )
 RECOVER_DEFAULTS = dict(
@@ -36,14 +36,14 @@ RECOVER_DEFAULTS = dict(
     dup_f=0.6,                                               # reject candidates closer than this x spacing
     drop_unconfirmed=1,                                      # drop baseline atoms the filter/z-test don't confirm ...
     max_drop_frac=0.05,                                      # ... unless more than this fraction would be dropped (noisy image:
-                                                             #     the z test then removes real columns too, so all are kept) (V7)
+                                                             #     the z test then removes real columns too, so all are kept)
 )
 
 
 def wide_gaussian(x, sigma):
     """Gaussian blur. For very wide kernels (sigma >= 128 px, large images with big atom spacing such as R5/R6) the
     smooth result is computed on a block-averaged copy and interpolated back: ~3-5x faster, same atoms. Narrower
-    kernels (img1 and all normal images) use the exact filter, so their results are unchanged."""
+    kernels (all normal images) use the exact filter, so their results are unchanged."""
     k = int(sigma // 16)
     if k < 8: return ndi.gaussian_filter(x, sigma)
     h, w = x.shape; H, W = -(-h // k) * k, -(-w // k) * k
@@ -68,7 +68,7 @@ class Session:
             arr = arr[..., :3].mean(-1)
         arr = arr.astype(np.float64)
         self.raw = arr         # as loaded (scale-bar search and display always use this)
-        self.gray = arr        # analysed image (inverted when params invert = 1)
+        self.gray = arr        # analyzed image (inverted when params invert = 1)
         self._inv = 0
         self.name = name
         self.shape = arr.shape
@@ -116,7 +116,7 @@ class Session:
         return self._bp[key]
 
     def _set_invert(self, inv):
-        """Analyse the inverted image when columns are dark. Caches are cleared when the choice changes."""
+        """Analyze the inverted image when columns are dark. Caches are cleared when the choice changes."""
         inv = int(bool(inv))
         if inv != self._inv:
             self.gray = (self.raw.max() + self.raw.min()) - self.raw if inv else self.raw
@@ -176,7 +176,7 @@ class Session:
         confirmed = near(base, new) & (zb >= r["zmin"])
         keep_base = confirmed if r["drop_unconfirmed"] else np.ones(len(base), bool)
         if r["drop_unconfirmed"] and len(base) and (~confirmed).mean() > r["max_drop_frac"]:
-            keep_base = np.ones(len(base), bool)          # noise-adaptive (V7): too many would go -> keep the first-pass columns
+            keep_base = np.ones(len(base), bool)          # retention rule: too many would go -> keep the first-pass columns
         cand = ~near(new, base)
         ok = cand & (zn >= r["zmin"])
         acc = list(base[keep_base]); newacc = np.zeros(len(new), bool)

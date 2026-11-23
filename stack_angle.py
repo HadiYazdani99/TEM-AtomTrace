@@ -1,9 +1,9 @@
-"""V4: automatic step-5 layer angle that checks both edge-on {111} sets.
+"""Automatic step-5 layer angle that checks both edge-on {111} sets.
 
 In <110> two {111} plane sets are edge-on, 70.53 deg apart. The old automatic angle (layers.best_angle) takes the
 sharpest row direction, preferring near-horizontal rows. Inclined twins break that: the rows of the OTHER {111} set
 are sharp too, but they are not close-packed planes inside the twin, so step 5 sees a broken ABC sequence there (Niu
-2018 Fig 1c: every layer labelled CTB). Rule: run step 5 at the default angle and at default +-70.53 deg (refined to
+2018 Fig 1c: every layer labeled CTB). Rule: run step 5 at the default angle and at default +-70.53 deg (refined to
 the sharpest rows within +-4 deg). Keep the default unless another angle leaves far fewer atoms undetermined.
 
 {111} check (2026-11-04): the sharpest rows are not always {111} rows (Yang 2023 AuCu wire: rows across the wire;

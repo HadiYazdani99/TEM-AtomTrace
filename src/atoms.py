@@ -2,7 +2,7 @@
 
 Pipeline (no training, no labels): load -> find scale bar -> mask it ->
 background subtraction -> estimate lattice spacing from autocorrelation ->
-band-pass (DoG) -> local maxima -> sub-pixel refinement (centre of mass).
+band-pass (DoG) -> local maxima -> sub-pixel refinement (center of mass).
 """
 import numpy as np
 from scipy import ndimage as ndi
@@ -41,10 +41,10 @@ def find_scale_bar(im, scale_nm):
 
 
 def estimate_spacing(im, mask):
-    """Dominant nearest-neighbour period (px) from the autocorrelation of the image.
+    """Dominant nearest-neighbor period (px) from the autocorrelation of the image.
 
     Strong, single-orientation lattices give clear autocorrelation peaks (fixed threshold 0.05, the
-    original behaviour). Images made of slightly rotated lattice patches give weak peaks, so if none
+    original behavior). Images made of slightly rotated lattice patches give weak peaks, so if none
     reach 0.05 the threshold adapts to the image's own noise floor (median + 6 robust sigma)."""
     x = im.copy()
     x[mask] = x[~mask].mean()
@@ -117,7 +117,7 @@ def detect_atoms(im, mask, spacing=None, thresh_rel=0.15):
 
 
 def refine_com(img, pts, r):
-    """Iterated centre-of-mass on the positive part of the band-passed image."""
+    """Iterated center-of-mass on the positive part of the band-passed image."""
     out = pts.copy()
     h, w = img.shape
     for i, (y, x) in enumerate(pts):
@@ -135,7 +135,7 @@ def refine_com(img, pts, r):
 
 
 def regularity_filter(pts, spacing, min_nb=3):
-    """Drop isolated peaks (vacuum/noise): a real column has several neighbours
+    """Drop isolated peaks (vacuum/noise): a real column has several neighbors
     at roughly one lattice spacing. Iterate once so edge atoms survive."""
     from scipy.spatial import cKDTree
     t = cKDTree(pts)

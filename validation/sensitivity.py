@@ -2,8 +2,10 @@
 
   sens  : sensitivity of the planar-defect result to the main step-5 parameters (detection + recovery run once per
           image; each parameter varied alone around its automatic default).
-  recov : recovery variants near the noise limit: default (unconfirmed first-pass columns dropped, z >= 3),
-          keep unconfirmed first-pass columns, and a noise-adaptive rule (keep them only when the image is noisy).
+  recov : recovery variants near the noise limit (Table S6): "always_drop" (every first-pass column that fails the
+          raw-image test is removed, as in an earlier version: drop_unconfirmed = 1, max_drop_frac = 1.0), "keep" (no
+          first-pass column is removed: drop_unconfirmed = 0) and "default" (the released default, the retention rule:
+          the first-pass columns are kept when the test would remove more than 5% of them, max_drop_frac = 0.05).
 
     python3 validation/sensitivity.py sens|recov       -> validation/benchmark_out/sensitivity_<test>.json
 """
@@ -11,8 +13,8 @@ import io, sys, json, time
 from pathlib import Path
 import numpy as np
 from PIL import Image
-HERE = Path(__file__).resolve().parent; APP = HERE.parent; ROOT = APP.parent
-sys.path.insert(0, str(HERE)); sys.path.insert(0, str(APP)); sys.path.insert(0, str(APP / "src")); sys.path.insert(0, str(ROOT / "src"))
+HERE = Path(__file__).resolve().parent; APP = HERE.parent
+sys.path.insert(0, str(HERE)); sys.path.insert(0, str(APP)); sys.path.insert(0, str(APP / "src"))
 import benchmark as B
 import pipeline as P
 from stack_angle import pick_layer_angle
@@ -82,21 +84,24 @@ def sens():
     return res
 
 
+RECOV_VARIANTS = {"always_drop": {"drop_unconfirmed": 1, "max_drop_frac": 1.0},   # Table S6, "always drop"
+                  "keep": {"drop_unconfirmed": 0},                              # no first-pass column removed
+                  "default": {}}                                                # retention rule (released default)
+
+
 def recov():
     conds = [(50, 8.0), (100, 2.0), (50, 2.0), (50, 1.5), (100, 0.7), (50, 1.0), (30, 2.0)]   # SNR_col 34, 17, 8.5, 6.4, 6.0, 4.3, 5.1
     out = {}
     for px, snr in conds:
         for weak in (0.0, 0.15):
-            key = f"{px}/{snr}/{weak}"; acc = {v: dict(n=0, found=0, pred=0, rec=[], prec=[], rms=[]) for v in ("default", "keep", "adaptive")}
+            key = f"{px}/{snr}/{weak}"; acc = {v: dict(n=0, found=0, pred=0, rec=[], prec=[], rms=[]) for v in RECOV_VARIANTS}
             for sd in SEEDS:
                 png, xy, lay_t, ev, W = make(px, snr, weak, sd); s = P.Session(png, "s")
                 try: d = s.detect({"mask_bar": 0}, 1.0)
                 except ValueError: continue
                 nn = B.p_nm * px; inside = lambda q: ((q > nn) & (q < W - nn)).all(1)
-                rk = s.recover(d["pts"], {"drop_unconfirmed": 1}, 1.0, {"mask_bar": 0})
-                rk2 = s.recover(d["pts"], {"drop_unconfirmed": 0}, 1.0, {"mask_bar": 0})
-                noisy = len(rk["base_dropped"]) > 0.05 * len(d["pts"])      # adaptive: keep first-pass columns when the z test drops > 5 %
-                for v, rc in (("default", rk), ("keep", rk2), ("adaptive", rk2 if noisy else rk)):
+                for v, rp in RECOV_VARIANTS.items():
+                    rc = s.recover(d["pts"], rp, 1.0, {"mask_bar": 0})
                     xyp = np.vstack([rc["base_kept"], rc["recovered"]])
                     r1, p1, e1, _ = B.col_scores(xy, xyp, inside, 0.35 * nn, px)
                     try: r = score_planes(xyp, xy, lay_t, ev, px, W, {})
