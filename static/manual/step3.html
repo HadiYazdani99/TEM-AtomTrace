@@ -46,14 +46,14 @@ svg text{font-family:ui-monospace,Menlo,Consolas,monospace}
 function toggleTheme(){var d=document.documentElement,c=d.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),n=c==='dark'?'light':'dark';d.dataset.theme=n;try{localStorage.setItem('tat-theme',n)}catch(e){}}
 document.addEventListener('DOMContentLoaded',function(){var s=document.getElementById('q');if(!s)return;s.addEventListener('keydown',function(e){if(e.key==='Enter'&&s.value.trim())location.href='search.html?q='+encodeURIComponent(s.value.trim());});});
 </script></head><body><div class="wrap">
-<nav><div class="brand">TEM-AtomTrace</div><div class="ver">User manual · V7</div><input id="q" class="search" placeholder="Search the manual (Enter)" aria-label="Search the manual">
-<a href="index.html">Overview</a><a href="quickstart.html">Quick start</a><a href="concepts.html">Concepts: stacking and defects</a><a href="interface.html">The window</a><hr><a href="step0.html">0  Image and scale</a><a href="step1.html">1  Detect atoms</a><a href="step2.html">2  Recover missed atoms</a><a href="step3.html" class=on>3  Edit by hand, measure angle</a><a href="step4.html">4  Save / load atoms</a><a href="step5.html">5  Find 2D defects</a><a href="step6.html">6  Boundaries and dislocations</a><a href="export.html">Export image</a><hr><a href="tutorials.html">Tutorials (31 images)</a><a href="files.html">Output files</a><a href="faq.html">Troubleshooting / FAQ</a><a href="about.html">Validation, citing, licence</a><hr><a href="/" target="_blank">Open the app ↗</a></nav>
+<nav><div class="brand">TEM-AtomTrace</div><div class="ver">User manual · version 1.0.0</div><input id="q" class="search" placeholder="Search the manual (Enter)" aria-label="Search the manual">
+<a href="index.html">Overview</a><a href="quickstart.html">Quick start</a><a href="concepts.html">Concepts: stacking and defects</a><a href="interface.html">The window</a><hr><a href="step0.html">0  Image and scale</a><a href="step1.html">1  Detect atoms</a><a href="step2.html">2  Recover missed atoms</a><a href="step3.html" class=on>3  Edit by hand, measure angle</a><a href="step4.html">4  Save / load atoms</a><a href="step5.html">5  Find 2D defects</a><a href="step6.html">6  Boundaries and dislocations</a><a href="export.html">Export image</a><hr><a href="tutorials.html">Tutorials (31 images)</a><a href="files.html">Output files</a><a href="faq.html">Troubleshooting / FAQ</a><a href="about.html">Validation, citing, license</a><hr><a href="/" target="_blank">Open the app ↗</a></nav>
 <main><button class="theme" onclick="toggleTheme()">Light / dark</button><h1>Step 3: Edit by hand, and Measure angle</h1><p class="lead">Fix individual atoms and measure angles on the image.</p>
 <h2>Edit by hand</h2>
 <p>Add or delete single atoms where the automatic steps were wrong. Manual atoms are green.</p>
 <div class="tw"><table class="ref"><tr><th>Control</th><th>What it does</th></tr>
 <tr><td>Pan / zoom <kbd>V</kbd></td><td>Normal mode: wheel zooms, drag pans.</td></tr>
-<tr><td>Add atom <kbd>A</kbd></td><td>Click on an atom centre to add one there.</td></tr>
+<tr><td>Add atom <kbd>A</kbd></td><td>Click on an atom center to add one there.</td></tr>
 <tr><td>Delete atom <kbd>D</kbd></td><td>Click an atom to delete it. Right-click deletes in any mode.</td></tr>
 <tr><td>Undo <kbd>Ctrl/⌘+Z</kbd></td><td>Undo the last edit.</td></tr>
 <tr><td>Clear all edits</td><td>Remove all manual additions and deletions.</td></tr></table></div>

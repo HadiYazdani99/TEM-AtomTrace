@@ -97,7 +97,7 @@ summary a.man:hover{opacity:1}
 <body>
 <div id="app">
 <aside id="side">
-  <h1>TEM-AtomTrace <span style="color:var(--accent);font-size:12px;border:1px solid var(--accent);border-radius:10px;padding:1px 7px;vertical-align:middle">V7</span><a id="btnManual" href="/static/manual/index.html" target="tem-manual" title="Open the user manual (F1)" style="float:right;font-size:12px;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:2px 8px;text-decoration:none">📖 Manual</a></h1>
+  <h1>TEM-AtomTrace <span style="color:var(--accent);font-size:12px;border:1px solid var(--accent);border-radius:10px;padding:1px 7px;vertical-align:middle">1.0.0</span><a id="btnManual" href="/static/manual/index.html" target="tem-manual" title="Open the user manual (F1)" style="float:right;font-size:12px;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:2px 8px;text-decoration:none">📖 Manual</a></h1>
   <div class="hint">Load a TEM image, tune the knobs until the circles sit on the atoms, then detect stacking defects. Nothing leaves this computer.</div>
 
   <details open><summary><span class="n">0</span> Image &amp; scale</summary><div class="body">
@@ -163,7 +163,7 @@ summary a.man:hover{opacity:1}
       <button data-m="add" title="A">Add atom</button>
       <button data-m="del" title="D">Delete atom</button>
     </div>
-    <div class="hint">Add: click on an atom centre. Delete: click an atom (or right-click anywhere). Wheel = zoom, drag = pan. <kbd>Ctrl/⌘</kbd>+<kbd>Z</kbd> undo. Manual edits survive re-detection.</div>
+    <div class="hint">Add: click on an atom center. Delete: click an atom (or right-click anywhere). Wheel = zoom, drag = pan. <kbd>Ctrl/⌘</kbd>+<kbd>Z</kbd> undo. Manual edits survive re-detection.</div>
     <div class="btns"><button id="btnUndo">Undo</button><button id="btnClearEdits">Clear all edits</button></div>
   </div></details>
 
@@ -208,7 +208,7 @@ summary a.man:hover{opacity:1}
       <button id="btnClearStack">Clear</button>
     </div>
     <div class="btns">
-      <button class="good" id="btnSaveLab">Download labelled atoms CSV</button>
+      <button class="good" id="btnSaveLab">Download labeled atoms CSV</button>
       <button class="good" id="btnSaveDef">Download defect table CSV</button>
       <button class="good" id="btnSaveSp">Download spacings (.txt)</button>
     </div>
@@ -218,7 +218,7 @@ summary a.man:hover{opacity:1}
     <div id="kl"></div>
     <div class="btns"><button class="primary" id="btnLat">Find boundaries &amp; dislocations</button><button id="btnLatClear">Clear</button><button id="btnLatReset">Reset knobs</button></div>
     <label class="chk"><input type="checkbox" id="showBnd" checked> Draw boundaries <span class="hint">(red coherent twin, magenta incoherent twin, cyan translation, lime low-angle, white general)</span></label>
-    <label class="chk"><input type="checkbox" id="hlAtoms" checked> Highlight the atoms of boundaries and dislocation cores <span class="hint">(filled rings in the boundary / dislocation colour)</span></label>
+    <label class="chk"><input type="checkbox" id="hlAtoms" checked> Highlight the atoms of boundaries and dislocation cores <span class="hint">(filled rings in the boundary / dislocation color)</span></label>
     <label class="chk"><input type="checkbox" id="showDis" checked> Draw dislocations <span class="hint">(white rectangle = Burgers circuit, yellow &perp; = stacking-fault end)</span></label>
     <label class="chk"><input type="checkbox" id="showCirc" checked> Draw the Burgers circuit M→N→O→P→M and b <span class="hint">(real crystal on the image; the perfect-crystal circuit with the closure failure Q→M = b is in the Dislocations tab)</span></label>
     <div id="latInfo" class="hint" style="margin-top:6px"></div>
@@ -234,7 +234,7 @@ summary a.man:hover{opacity:1}
       <select id="bgSel">
         <option value="original">TEM image</option>
         <option value="bandpass">Band-pass (what step 1 sees)</option>
-        <option value="normalized">Normalised response</option>
+        <option value="normalized">Normalized response</option>
         <option value="bragg">Fourier-filtered (step 2)</option>
         <option value="none">None (atoms only)</option>
       </select>
@@ -245,8 +245,8 @@ summary a.man:hover{opacity:1}
       <select id="styleSel"><option value="ring">rings</option><option value="dot">dots</option><option value="sphere">spheres</option></select>
       <input type="range" id="atomSize" min="0.05" max="0.7" step="0.01" value="0.22" style="width:90px" title="Atom size (× lattice spacing)">
     </div>
-    <div class="grp"><span class="stat">Colour by</span>
-      <select id="colorSel"><option value="source">detection source</option><option value="defect">defect type</option><option value="single">single colour</option><option value="orientation">lattice orientation (V3)</option><option value="misfit">lattice misfit (V3)</option><option value="domain">domain (V3)</option></select>
+    <div class="grp"><span class="stat">Color by</span>
+      <select id="colorSel"><option value="source">detection source</option><option value="defect">defect type</option><option value="single">single color</option><option value="orientation">lattice orientation</option><option value="misfit">lattice misfit</option><option value="domain">domain</option></select>
     </div>
     <div class="sep"></div>
     <div class="grp" id="catChecks">
@@ -299,14 +299,14 @@ summary a.man:hover{opacity:1}
         <label>Atom style<select id="xStyle"><option value="viewer">as in viewer</option><option value="ring">rings</option><option value="dot">dots</option><option value="sphere">spheres</option></select></label>
       </div>
       <label class="row" style="margin-top:8px"><span class="t">Atom size</span><span class="v" id="xSizeV"></span><input type="range" id="xSize" min="0.05" max="0.7" step="0.01"></label>
-      <label class="chk"><input type="checkbox" id="xLegend"> Legend (colour key)</label>
+      <label class="chk"><input type="checkbox" id="xLegend"> Legend (color key)</label>
       <label class="chk"><input type="checkbox" id="xAngle"> Draw angle measurement</label>
     </fieldset>
     <fieldset><legend>Scale bar</legend>
       <label class="chk" style="margin-top:0"><input type="checkbox" id="xBar" checked> Show scale bar</label>
       <div class="g4" style="margin-top:6px">
         <label>Length (nm, blank = auto)<input type="number" id="xBarNm" step="0.5" min="0" placeholder="auto"></label>
-        <label>Colour<select id="xBarCol"><option value="white">white</option><option value="black">black</option></select></label>
+        <label>Color<select id="xBarCol"><option value="white">white</option><option value="black">black</option></select></label>
         <label>Position<select id="xBarPos"><option value="bl">bottom-left</option><option value="br">bottom-right</option><option value="tl">top-left</option><option value="tr">top-right</option></select></label>
         <label>Output size<select id="xScale"><option value="1">1× (native)</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select></label>
       </div>
@@ -332,23 +332,23 @@ const DEF_NAME = {0:"bulk (cubic)", 1:"coherent twin boundary", 2:"intrinsic SF"
 // ---- knob definitions: key, label, min, max, step, tooltip ------------------------------------
 const KD = [
  ["spacing_px","Lattice spacing (px)",4,120,0.5,"Typical distance between atom columns. Only used when 'auto' is off."],
- ["smooth_f","Noise smoothing",0.05,0.5,0.01,"Gaussian blur that suppresses noise, in units of the lattice spacing. Raise for noisy images; too high merges neighbours."],
+ ["smooth_f","Noise smoothing",0.05,0.5,0.01,"Gaussian blur that suppresses noise, in units of the lattice spacing. Raise for noisy images; too high merges neighbors."],
  ["bg_f","Background removal",0.3,3,0.05,"Removes slow brightness changes (thickness, vignetting). Smaller removes more."],
- ["norm_f","Local contrast window",1,8,0.25,"Boosts dim regions by normalising to local contrast (× spacing). Larger = gentler."],
+ ["norm_f","Local contrast window",1,8,0.25,"Boosts dim regions by normalizing to local contrast (× spacing). Larger = gentler."],
  ["thresh_rel","Threshold (relative)",0,0.6,0.01,"Minimum peak height as a fraction of the strongest peak. Lower finds fainter atoms, but also noise."],
  ["thresh_abs","Threshold (offset)",0,2,0.05,"Added to the relative threshold, in local-contrast units."],
  ["min_dist_f","Min. atom distance",0.2,0.9,0.01,"Closest allowed pair of atoms (× spacing). Lower to split touching atoms."],
  ["border_f","Edge margin",0,1.5,0.05,"Ignore peaks this close to the image border (× spacing)."],
- ["refine_f","Sub-pixel radius",0.1,0.8,0.02,"Radius of the centre-of-mass refinement (× spacing)."],
- ["min_nb","Min. neighbours",0,6,1,"Remove isolated peaks (noise, vacuum): a real atom has this many neighbours nearby. 0 = off."],
- ["nb_radius_f","Neighbour radius",1,3,0.05,"How far (× spacing) to look for neighbours."],
+ ["refine_f","Sub-pixel radius",0.1,0.8,0.02,"Radius of the center-of-mass refinement (× spacing)."],
+ ["min_nb","Min. neighbors",0,6,1,"Remove isolated peaks (noise, vacuum): a real atom has this many neighbors nearby. 0 = off."],
+ ["nb_radius_f","Neighbor radius",1,3,0.05,"How far (× spacing) to look for neighbors."],
 ];
 const KR = [
  ["win_sp","Filter window (× spacing)",2.5,10,0.5,"Size of the local Fourier window. Small adapts to changing orientation, large averages more."],
  ["n_spots","Fourier spots kept",4,40,1,"How many strongest lattice spots to keep per window."],
  ["spot_sigma","Spot width",0.6,3,0.1,"Width of the Fourier mask around each spot."],
  ["rel_thr","Spot threshold",0.01,0.4,0.01,"Weakest spot (fraction of the strongest) still counted as lattice."],
- ["pk_thr","Peak threshold",0,1.5,0.05,"Minimum normalised height for candidate atoms on the filtered image."],
+ ["pk_thr","Peak threshold",0,1.5,0.05,"Minimum normalized height for candidate atoms on the filtered image."],
  ["pk_min_dist_f","Candidate min. distance",0.2,0.9,0.01,"Closest allowed candidates (× spacing)."],
  ["zmin","Evidence z-score ≥",0,8,0.25,"A candidate must stand out of the raw image by this many noise sigmas. 3 rejects noise; lower accepts fainter atoms."],
  ["dup_f","Duplicate distance",0.3,1,0.02,"Reject new atoms closer than this (× spacing) to an accepted one."],
@@ -357,7 +357,7 @@ const KS = [
  ["conf","Sign confidence",0.05,0.9,0.01,"How consistent the local shift direction must be before a layer is called cubic/hexagonal. Higher = fewer, safer calls."],
  ["sig_p","Smoothing along layer (periods)",0.5,6,0.25,"Averaging length for the shift direction along a layer."],
  ["min_abs","Min. shift (× period)",0,0.3,0.01,"Ignore shifts smaller than this (ambiguous)."],
- ["min_len","Min. atoms per defect",1,30,1,"A defect must be seen on at least this many neighbouring atoms in its layer, otherwise it is 'undetermined'."],
+ ["min_len","Min. atoms per defect",1,30,1,"A defect must be seen on at least this many neighboring atoms in its layer, otherwise it is 'undetermined'."],
  ["extent_p","Extent window (periods)",2,15,0.5,"Distance window used by the minimum-atoms test."],
  ["gap_p","Gap fill (periods)",0,8,0.5,"Fill undetermined atoms between two atoms of the same defect closer than this."],
  ["deg_poly","Layer bending (poly. degree)",0,6,1,"Allows layers to bend slightly across the image. 0 = perfectly straight."],
@@ -379,7 +379,7 @@ const S = {
 // ---- build sliders ---------------------------------------------------------------------------------
 const HELP = {
  // 1 Detect atoms
- spacing_px:"Distance between neighbouring atoms, in pixels. Normally measured automatically. Untick 'auto' to type your own value, for example if the automatic one looks wrong.",
+ spacing_px:"Distance between neighboring atoms, in pixels. Normally measured automatically. Untick 'auto' to type your own value, for example if the automatic one looks wrong.",
  smooth_f:"How much the image is blurred to hide noise. Higher = smoother, but atoms that are close can merge. Lower = keeps detail, but noise can create false atoms.",
  bg_f:"Removes slow brightness changes across the image (thick and thin regions). Smaller = removes more, but can weaken the atoms. Larger = keeps more of the uneven background.",
  norm_f:"Evens out dark and bright areas by comparing each spot with its surroundings, so atoms in dim regions are found too. Smaller = stronger evening-out.",
@@ -387,9 +387,9 @@ const HELP = {
  thresh_abs:"A fixed amount added to the strength cut-off. Raise it to get rid of weak false atoms everywhere; lower it to accept weaker atoms.",
  min_dist_f:"The closest two atoms are allowed to be, as a fraction of the atom spacing. Lower lets very close atoms stay separate; higher merges close spots into one.",
  border_f:"Ignore atoms this close to the image edge (measured in atom spacings). Atoms at the edge are often cut off and unreliable.",
- refine_f:"Size of the area used to find each atom's exact centre. Bigger = smoother but can be pulled toward neighbours. Smaller = follows the atom closely.",
- min_nb:"An atom must have at least this many neighbours nearby, otherwise it is treated as noise and removed. 0 turns this rule off.",
- nb_radius_f:"How far to look for neighbours (in atom spacings) when applying the minimum-neighbours rule.",
+ refine_f:"Size of the area used to find each atom's exact center. Bigger = smoother but can be pulled toward neighbors. Smaller = follows the atom closely.",
+ min_nb:"An atom must have at least this many neighbors nearby, otherwise it is treated as noise and removed. 0 turns this rule off.",
+ nb_radius_f:"How far to look for neighbors (in atom spacings) when applying the minimum-neighbors rule.",
  // 2 Recovery
  win_sp:"Size of the small windows used to clean up the lattice, in atom spacings. Small windows follow bending or rotating lattices. Large windows average more and are steadier.",
  n_spots:"How many of the strongest repeating patterns to keep in each window. More keeps more detail (and more noise); fewer gives a cleaner but simpler lattice.",
@@ -403,19 +403,19 @@ const HELP = {
  conf:"How sure the program must be about the left/right shift direction before calling a layer cubic or hexagonal. Higher = fewer but safer calls. Lower = more calls but more mistakes.",
  sig_p:"Distance along the layer (in atom spacings) over which the shift direction is averaged. Larger smooths out noise but blurs short defects.",
  min_abs:"Ignore sideways shifts smaller than this fraction of the atom spacing, because they are too small to tell left from right.",
- min_len:"A defect must be seen on at least this many neighbouring atoms in its layer. Raise to remove short false defects; lower to keep short ones.",
+ min_len:"A defect must be seen on at least this many neighboring atoms in its layer. Raise to remove short false defects; lower to keep short ones.",
  extent_p:"How far along the layer (in atom spacings) the program looks when it counts atoms for the minimum-atoms rule.",
  gap_p:"Fills small holes in a defect line: unclear atoms between two atoms of the same defect that are closer than this (in atom spacings) get that defect's label.",
  deg_poly:"Lets the layers bend smoothly across the image. 0 = perfectly straight layers. 3 allows gentle curves. Higher follows more bending.",
  min_plane_atoms:"Smallest number of atoms a defect line needs to be listed in the table and used for spacings. Raise it to hide small fragments.",
  theta:"Angle of the {111} layers. When you change it, the view rotates so the layers look horizontal. Rotate until the layers are level (the sign matters), then press Detect defects.",
- period_px:"Distance between neighbouring atoms along a layer, in pixels. Normally found automatically; untick 'auto' to type it yourself.",
+ period_px:"Distance between neighboring atoms along a layer, in pixels. Normally found automatically; untick 'auto' to type it yourself.",
  // checkboxes
  autoSp:"Measure the atom spacing automatically from the image. Untick to set it yourself with the slider.",
  maskBar:"Hide the scale bar and its label from the atom search so they are not mistaken for atoms.",
  invertImg:"Tick this when the atomic columns appear DARK (common in bright-field STEM and some HRTEM images). The image is inverted for the analysis only; the picture you see and the scale bar are unchanged.",
  live:"Redo the detection automatically while you move the sliders. Untick if it feels slow, then press Detect atoms yourself.",
- dropUnc:"Remove first-pass atoms that are not supported by the original image, so weak or false atoms are cleaned out. If more than 5 % would be removed, the image is too noisy for this test and all first-pass atoms are kept (V7). Untick to always keep them.",
+ dropUnc:"Remove first-pass atoms that are not supported by the original image, so weak or false atoms are cleaned out. If more than 5 % would be removed, the image is too noisy for this test and all first-pass atoms are kept. Untick to always keep them.",
  autoTh:"Find the layer angle automatically by trying every direction (the sharpest rows win; near-horizontal is preferred when nearly as sharp). Untick to set it by hand.",
  material:"The material's lattice constant. Used to check that the measured {111} spacing fits the material; a big mismatch usually means a wrong scale (the app then suggests the right px/nm).",
  zoneSel:"The crystal direction the beam looks along. Auto-detect finds it from the atom pattern (<110>: two {111} directions 70.5 deg apart; <111>: six-fold; <100>: four-fold). Stacking faults and coherent twins can only be seen in <110>; in other views the defect step is stopped unless you set <110> by hand.",
@@ -530,7 +530,7 @@ function resize(){
   const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1;
   if(r.width<2||r.height<2) return;
   if(S.w && (S.autoFit || !(S.view.s>0))) { lastSize=[r.width,r.height]; cv.width=Math.round(r.width*d); cv.height=Math.round(r.height*d); fit(); return; }   // still auto-fitted: refit
-  if(lastSize && S.w){ S.view.tx+=(r.width-lastSize[0])/2; S.view.ty+=(r.height-lastSize[1])/2; }   // user zoomed/panned: keep centre
+  if(lastSize && S.w){ S.view.tx+=(r.width-lastSize[0])/2; S.view.ty+=(r.height-lastSize[1])/2; }   // user zoomed/panned: keep center
   lastSize=[r.width,r.height]; cv.width=Math.round(r.width*d); cv.height=Math.round(r.height*d); draw();
 }
 new ResizeObserver(resize).observe($("#stage"));    // canvas buffer always follows its box -> no stretching
@@ -540,7 +540,7 @@ function fit(){
   const s=Math.min(r.width/bw, r.height/bh)*0.97;
   S.view={s, tx:r.width/2-S.w/2*s, ty:r.height/2-S.h/2*s}; S.autoFit=true; draw();
 }
-// image -> screen. S.rot rotates the picture about its centre so that tilted layers appear horizontal
+// image -> screen. S.rot rotates the picture about its center so that tilted layers appear horizontal
 const toScr = (x,y)=>{ const c=Math.cos(S.rot||0), sn=Math.sin(S.rot||0), cx=S.w/2, cy=S.h/2, dx=x-cx, dy=y-cy;
   return [((dx*c+dy*sn)+cx)*S.view.s+S.view.tx, ((-dx*sn+dy*c)+cy)*S.view.s+S.view.ty]; };
 const toImg = (px,py)=>{ const c=Math.cos(S.rot||0), sn=Math.sin(S.rot||0), cx=S.w/2, cy=S.h/2, xr=(px-S.view.tx)/S.view.s-cx, yr=(py-S.view.ty)/S.view.s-cy;
@@ -693,7 +693,7 @@ function twinText(){
   const T=S.twin; let t="\nTWIN SPACING (coherent twin boundaries, by handedness rules)\n";
   t+="  Rules: every hexagonal layer reverses the stacking direction (A->B->C vs A->C->B). Hexagonal layers that touch or are\n"+
      "  separated by one cubic layer form one defect. Odd number of hexagonal layers = twin boundary (1 = CTB, 3, 5 = thick twin\n"+
-     "  boundary); even number (ISF, ESF, even MSF) = fault, no handedness change. A twin spacing is the centre-to-centre distance\n"+
+     "  boundary); even number (ISF, ESF, even MSF) = fault, no handedness change. A twin spacing is the center-to-center distance\n"+
      "  between consecutive twin boundaries; faults inside are allowed, an odd defect in between splits it. A boundary with a fault\n"+
      "  touching it is placed at its odd member. Spacings with a mostly undetermined layer in between are UNCERTAIN and left out\n"+
      "  of the statistics.\n";
@@ -717,7 +717,7 @@ function spacingText(){
         `Plane position = mean of its layers along the layer normal; "#" is the plane number in the Defect planes table.\n`+
         (S.zone?`Viewing direction: ${S.zone.zone}${$("#zoneSel").value!=="auto"?" (set by hand: "+$("#zoneSel").value+")":" (auto)"}`+(S.zone.d_measured_nm?`, ${S.zone.key_planes} spacing ${S.zone.d_measured_nm.toFixed(3)} nm`+(S.zone.d_expected_nm?` vs ${S.zone.d_expected_nm.toFixed(3)} nm expected for a = ${latticeA()} nm`:""):"")+"\n":"");
   t+=twinText();
-  t+="\nSTACKING-FAULT SPACINGS: distance between the centres of consecutive planes of the same type (other defects in between ignored).\n";
+  t+="\nSTACKING-FAULT SPACINGS: distance between the centers of consecutive planes of the same type (other defects in between ignored).\n";
   for(const g of spacingGroups()){
     t+=`\n${g.name}: ${g.n} plane${g.n===1?"":"s"} -> ${g.sp.length} spacing${g.sp.length===1?"":"s"}\n`;
     if(!g.sp.length){ t+="  (need at least 2 planes of this type)\n"; continue; }
@@ -860,10 +860,10 @@ async function scanAngles(){
 
 // ---- viewing direction (FCC zone axis) ----------------------------------------------------------------------------
 function latticeA(){ const v=$("#material").value; return v==="custom" ? (+$("#aNum").value||null) : +v; }
-const ZONE_NOTE={"<110>":"{111} layers edge-on: stacking faults and coherent twins can be analysed",
+const ZONE_NOTE={"<110>":"{111} layers edge-on: stacking faults and coherent twins can be analyzed",
   "<111>":"{111} layers are NOT edge-on: stacking faults and coherent twins cannot be seen in this view",
   "<100>":"{111} layers are NOT edge-on: stacking faults and coherent twins cannot be seen in this view",
-  "unknown":"not recognised as FCC <110>, <111> or <100>: stacking analysis is not reliable"};
+  "unknown":"not recognized as FCC <110>, <111> or <100>: stacking analysis is not reliable"};
 function showZone(z){
   const el=$("#zoneInfo"); if(!z){ el.innerHTML=""; return; }
   let h=`<b style="color:var(--text)">${z.zone}</b>`+(z.zone!=="unknown"?` (match ${Math.round(z.confidence*100)}%)`:"")+` — ${ZONE_NOTE[z.zone]}.`;
@@ -883,12 +883,12 @@ async function detectZone(){
 }
 
 
-// ======================= V3: boundaries & dislocations (local lattice analysis) =======================================
+// ======================= Step 6: boundaries & dislocations (local lattice analysis) =======================================
 const KL=[["mis_thr","Misfit threshold",0.05,0.5,0.01],["dom_tol","Orientation tolerance (°)",1,15,0.5],["min_domain","Min. atoms per domain",5,200,1],["bnd_len","Min. boundary length (× atom spacing)",1.5,12,0.5]];
 const KLD={mis_thr:0.18,dom_tol:6,min_domain:12,bnd_len:3};
 Object.assign(HELP,{
- mis_thr:"How badly an atom's neighbours may deviate from the perfect lattice (as a fraction of the nearest-neighbour distance) before the atom counts as part of a defect or boundary. Lower finds more, but noisy atoms start to appear.",
- dom_tol:"Two neighbouring atoms belong to the same grain/domain if their lattice orientations differ by less than this many degrees.",
+ mis_thr:"How badly an atom's neighbors may deviate from the perfect lattice (as a fraction of the nearest-neighbor distance) before the atom counts as part of a defect or boundary. Lower finds more, but noisy atoms start to appear.",
+ dom_tol:"Two neighboring atoms belong to the same grain/domain if their lattice orientations differ by less than this many degrees.",
  min_domain:"Smallest number of atoms for a region of one orientation to be called a domain. Smaller regions are treated as part of a boundary or defect.",
  bnd_len:"Shortest boundary to report, in units of the atom spacing. Short strips of misfit atoms (point defects, noise) are not boundaries."});
 const BND_COL=c=>c.startsWith("coherent")?"#ff3030":c.startsWith("incoherent twin")?"#ff00ff":c.startsWith("twin boundary, inclined")?"#ff8cff":c.startsWith("incoherent boundary, translation")?"#00e5ff":c.startsWith("low-angle")?"#7CFF4D":c.startsWith("boundary (one")?"#aaaaaa":"#ffffff";
@@ -899,7 +899,7 @@ function drawLat(g,map,sc,R){
   const mp=(x,y)=>map([x,y]), rad=(x,y,pxr)=>{ const a=mp(x,y),b=mp(x+pxr,y); return Math.hypot(b[0]-a[0],b[1]-a[1]); };
   const nmpx=S.pxnm>0?S.pxnm:20, sp=S.spacing||20;
   const DCOL=d=>d.source==="Burgers circuit"?"#7CFF4D":"#ffe14d";
-  // atoms: boundary atoms in the colour of the nearest boundary, atoms around each dislocation core
+  // atoms: boundary atoms in the color of the nearest boundary, atoms around each dislocation core
   if(hl && L.defect && L.defect.length===S.atoms.length){
     if(showB){
       for(let i=0;i<S.atoms.length;i++){
@@ -1011,7 +1011,7 @@ function renderLat(){
 async function runLattice(){
   if(!S.atoms.length){ status("No atoms yet.","err"); return; }
   if(!(S.pxnm>0)){ status("Set pixels per nm in step 0 first.","err"); return; }
-  status("Analysing the local lattice…","busy"); $("#btnLat").disabled=true;
+  status("Analyzing the local lattice…","busy"); $("#btnLat").disabled=true;
   try{
     const kn=readKnobs(KL); const params={mis_thr:kn.mis_thr,dom_tol:kn.dom_tol,min_domain:kn.min_domain,min_len:kn.bnd_len};
     const j=await api("/api/lattice",{atoms:S.atoms.map(a=>[a.x,a.y]),px_per_nm:S.pxnm,a_nm:latticeA(),zone:$("#zoneSel").value,params,stack:stackParams()});
@@ -1050,7 +1050,7 @@ async function runStack(){
     status("Checking the viewing direction…","busy"); const z=await detectZone(); if(!z) return;
     if(z.zone!=="<110>"){ status(`Viewing direction ${z.zone}: {111} layers are not edge-on, so stacking faults and coherent twins cannot be measured here. If you are sure it is <110>, set "Viewing direction" to <110> and run again.`,"err"); return; }
   } else if(zsel!=="<110>"){ status(`Viewing direction set to ${zsel}: the stacking analysis needs <110>.`,"err"); return; }
-  status("Analysing stacking…","busy");
+  status("Analyzing stacking…","busy");
   try{
     const j=await api("/api/stacking",{atoms:S.atoms.map(a=>[a.x,a.y]), px_per_nm:S.pxnm, a_nm:latticeA(), params:stackParams()});
     S.labels=j.label; S.layers=j.layer; S.defects=j.defects; S.twin=j.twin||null; S.stash={sig:atomSig(),labels:S.labels,layers:S.layers,defects:S.defects,twin:S.twin};
@@ -1477,7 +1477,7 @@ $("#btnCollapse").onclick=()=>{ const c=$("#main").classList.toggle("collapsed")
 $("#btnPng").onclick=openExport;
 init().catch(e=>status("Init failed: "+e.message,"err"));
 
-// ---- V5: links from each step to its page in the user manual (static/manual, built by manual_src/build_manual.py) ----
+// ---- links from each step to its page in the user manual (static/manual) ----
 (function(){
   const pages=["step0.html","step1.html","step2.html","step3.html","step3.html#angle","step4.html","step5.html","step6.html"];
   document.querySelectorAll("#side > details > summary").forEach((sm,i)=>{ if(!pages[i]) return;
