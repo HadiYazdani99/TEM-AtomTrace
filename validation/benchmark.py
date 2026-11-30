@@ -1,4 +1,4 @@
-"""Synthetic benchmark of the image -> columns -> stacking-defect pipeline (paper Section 3.1).
+"""Synthetic benchmark of the image -> columns -> stacking-defect pipeline (Section 3.5 of the article).
 
 Renders <110> FCC images with a known stacking sequence (CTBs, ISFs, ESFs at known layers), known column
 positions, slow background, weak columns and white noise, then runs the same calls as the GUI / batch
@@ -204,7 +204,7 @@ def summarise(rows, fn):
         lines.append(f"{k[0]:4.0f} {k[1]:5.1f} {k[2]:4.2f} | {d['det_recall']:.3f}/{d['det_precision']:.3f} {d['det_rms_pm']:6.1f} | {d['rec_recall']:.3f}/{d['rec_precision']:.3f} {d['rec_rms_pm']:6.1f} | "
                      + " | ".join(f"{d[t+'_recall']:.2f}/{d[t+'_precision']:.2f}" for t in CODE)
                      + f" | {d['twinb_recall']:.2f} | {d['spacing_ok']:>7} {d['spacing_mae_nm']:.3f} {d['spacing_max_nm']:.3f} | {d['undet']:.3f}" + (f"  spacing failed {d['n_failed']}" if d['n_failed'] else ""))
-    Path(fn).write_text("\n".join(lines) + "\n"); print("\n".join(lines))
+    Path(fn).write_text("\n".join(lines) + "\n", encoding="utf-8"); print("\n".join(lines))
     return agg
 
 
@@ -226,7 +226,7 @@ if __name__ == "__main__":
                           f"CTB {r['found_CTB']}/{r['n_CTB']} ISF {r['found_ISF']}/{r['n_ISF']} ESF {r['found_ESF']}/{r['n_ESF']} "
                           f"twinB {r['found_twinb']}/{r['n_twinb']} sp {r['n_spacing_ok']}/{r['n_spacing_true']} {r['confusions']} ({r['sec']:.1f}s)", flush=True)
     tag = "quick" if quick else "full"
-    with open(OUT / f"per_image_{tag}.csv", "w", newline="") as f:
+    with open(OUT / f"per_image_{tag}.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(next(r for r in rows if not r["failed"]).keys()), restval=""); w.writeheader(); w.writerows(rows)
     agg = summarise(rows, OUT / f"summary_{tag}.txt")
-    json.dump(agg, open(OUT / f"summary_{tag}.json", "w"), indent=1, default=float)
+    json.dump(agg, open(OUT / f"summary_{tag}.json", "w", encoding="utf-8"), indent=1, default=float)

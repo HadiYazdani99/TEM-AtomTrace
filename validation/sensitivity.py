@@ -116,7 +116,7 @@ def recov():
 
 
 if __name__ == "__main__":
-    test = sys.argv[1]; t0 = time.time()
+    test = sys.argv[1]; t0 = time.time(); (HERE / "benchmark_out").mkdir(exist_ok=True)
     res = sens() if test == "sens" else recov()
-    (HERE / "benchmark_out" / f"sensitivity_{test}.json").write_text(json.dumps(res, indent=1))
+    (HERE / "benchmark_out" / f"sensitivity_{test}.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     print("done", test, round(time.time() - t0), "s")
