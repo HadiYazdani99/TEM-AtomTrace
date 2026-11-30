@@ -254,7 +254,7 @@ summary a.man:hover{opacity:1}
       <label class="chk" style="margin:0"><input type="checkbox" id="showDrop"> dropped</label>
     </div>
     <div class="sep"></div>
-    <div class="grp"><button id="btnFit">Fit view</button><button id="btnPng" class="good">Export image…</button></div>
+    <div class="grp"><button id="btnFit">Fit view</button><button id="btnPng" class="good">Export image…</button><button id="btnSaveSet" class="good" title="Save the calibration and every analysis setting in use as a small text file (JSON), to keep next to the exported results">Save settings</button></div>
   </div>
 
   <div id="stage">
@@ -412,7 +412,7 @@ const HELP = {
  period_px:"Distance between neighboring atoms along a layer, in pixels. Normally found automatically; untick 'auto' to type it yourself.",
  // checkboxes
  autoSp:"Measure the atom spacing automatically from the image. Untick to set it yourself with the slider.",
- maskBar:"Hide the scale bar and its label from the atom search so they are not mistaken for atoms.",
+ maskBar:"Hide the scale bar and a box around it (from 75 px above to 20 px below the bar, and from the left edge of the image to 25 px past the right end of the bar) from the atom search, so that the bar and a label printed above it are not mistaken for atoms. Lettering elsewhere in the image is not covered: delete atoms found on it by hand (step 3).",
  invertImg:"Tick this when the atomic columns appear DARK (common in bright-field STEM and some HRTEM images). The image is inverted for the analysis only; the picture you see and the scale bar are unchanged.",
  live:"Redo the detection automatically while you move the sliders. Untick if it feels slow, then press Detect atoms yourself.",
  dropUnc:"Remove first-pass atoms that are not supported by the original image, so weak or false atoms are cleaned out. If more than 5 % would be removed, the image is too noisy for this test and all first-pass atoms are kept. Untick to always keep them.",
@@ -458,10 +458,12 @@ function readKnobs(list){ const o={}; for (const [k] of list){ const e=$("#k_"+k
 function setKnobs(list, vals){ for (const [k] of list){ const e=$("#k_"+k); if(e && vals[k]!==undefined){ e.value=vals[k]; $("#v_"+k).textContent=(+e.value).toString(); } } }
 
 // ---- helpers ---------------------------------------------------------------------------------------------
+const APP_VERSION="1.0.0";
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function status(msg, kind=""){ const e=$("#status"); e.textContent=msg; e.className=kind; }
 async function api(path, body, method="POST"){
   const r = await fetch(path, {method, headers: body?{"Content-Type":"application/json"}:{}, body: body?JSON.stringify(body):undefined});
-  if(!r.ok){ let t=await r.text(); const m=t.match(/<p>(.*?)<\/p>/s); throw new Error(m?m[1]:t.slice(0,200)); }
+  if(!r.ok){ let t=await r.text(); const m=t.match(/<p>(.*?)<\/p>/s); const ta=document.createElement("textarea"); ta.innerHTML=m?m[1]:t.slice(0,200); throw new Error(ta.value); }   // entities of the server message (quotes, < >) back to plain text
   return r.json();
 }
 function download(name, text, type="text/csv"){
@@ -497,7 +499,18 @@ function rebuildAtoms(){
 }
 let noteTimer=null; function note(m){ status(m,""); clearTimeout(noteTimer); noteTimer=setTimeout(()=>status("Ready"),4000); }
 
-function atomSig(){ let a=0,b=0; for(const t of S.atoms){ a+=t.x; b+=t.y; } return S.atoms.length+":"+a.toFixed(2)+":"+b.toFixed(2); }
+function atomSig(){ let h=2166136261; for(const t of S.atoms){ h=Math.imul(h^Math.round(t.x*100),16777619); h=Math.imul(h^Math.round(t.y*100),16777619); } return S.atoms.length+":"+(h>>>0); }   // order-sensitive hash
+const snap=()=>atomSig()+"|"+S.pxnm+"|"+S.sid;     // atoms, scale and image a request was made for
+// distances in nm of steps 5 and 6 were computed with the old scale: clear them when pixels-per-nm changes
+function scaleChanged(prev){
+  if(prev===S.pxnm) return;
+  if(S.stash && ((S.stash.defects&&S.stash.defects.length)||S.stash.twin)) S.stash=null;   // step-5 result hidden by an atom edit: undo must not bring back its old nm values
+  if(S.zone){ S.zone=null; showZone(null); } $("#angleList").innerHTML=""; updateAngleOut();
+  const st=S.defects.length||S.twin, la=!!S.lat; if(!st&&!la) return;
+  if(st){ S.labels=null; S.layers=null; S.defects=[]; S.twin=null; S.stash=null; renderTable(); }
+  if(la){ S.lat=null; renderLat(); }
+  draw(); note("Scale changed: the results of step"+(st&&la?"s 5 and 6":st?" 5":" 6")+" (distances in nm) were cleared. Run the analysis again.");
+}
 
 
 // ---- scale calibration (text value + hand-drawn line) --------------------------------------------------------------
@@ -518,7 +531,7 @@ function applyLineCalibration(){
   const L=lineLenPx(), nm=parseScale($("#barNm").value);
   if(L<3){ return; }
   if(nm===null){ $("#barInfo").textContent=`Line = ${L.toFixed(1)} px. Now type the scale value above (e.g. “2 nm”).`; draw(); return; }
-  S.pxnm=L/nm; S.calSource="manual"; $("#pxnm").value=S.pxnm.toFixed(2); $("#pxnm").dataset.auto="0";
+  const prev=S.pxnm; S.pxnm=L/nm; S.calSource="manual"; $("#pxnm").value=S.pxnm.toFixed(2); $("#pxnm").dataset.auto="0"; scaleChanged(prev);
   $("#barInfo").textContent=`Manual calibration: line ${L.toFixed(1)} px = ${$("#barNm").value.trim()} → ${S.pxnm.toFixed(2)} px/nm (${(1/S.pxnm*10).toFixed(4)} Å per pixel).`;
   renderSummary(); draw(); scheduleDetect();
 }
@@ -617,7 +630,7 @@ function draw(){
   if (S.angle && S.angle.length) drawAngle(ctx, q=>toScr(q[0],q[1]), 1);
   if (S.rot){ ctx.save(); ctx.setLineDash([8,6]); ctx.strokeStyle="rgba(124,255,77,.45)"; ctx.lineWidth=1; const vw=cv.width/d, vh=cv.height/d;
     for (let i=1;i<6;i++){ ctx.beginPath(); ctx.moveTo(0,vh*i/6); ctx.lineTo(vw,vh*i/6); ctx.stroke(); } ctx.restore();
-    ctx.save(); ctx.font="600 12px sans-serif"; ctx.fillStyle="#7CFF4D"; ctx.textBaseline="top"; ctx.fillText("view rotated by "+(S.rot*180/Math.PI).toFixed(2)+"\u00B0 (layer angle)", 14, 44); ctx.restore(); }
+    ctx.save(); ctx.font="600 12px sans-serif"; ctx.fillStyle="#7CFF4D"; ctx.textBaseline="bottom"; ctx.fillText("view rotated by "+(S.rot*180/Math.PI).toFixed(2)+"\u00B0 (layer angle)", 14, vh-52); ctx.restore(); }
   if (S.region && !S.rot){ const [a,b]=toScr(S.region[0],S.region[1]), [c,d2]=toScr(S.region[2],S.region[3]); ctx.save(); ctx.setLineDash([6,4]); ctx.strokeStyle="#ffd21f"; ctx.lineWidth=1.6; ctx.strokeRect(a,b,c-a,d2-b); ctx.restore(); }
   // scale bar
   if (S.pxnm>0){
@@ -647,7 +660,7 @@ function renderLegend(){
 function renderSummary(){
   if(!S.w){ $("#summary").textContent="No image loaded."; return; }
   const nm = S.pxnm>0 ? ` · ${(S.spacing/S.pxnm*10).toFixed(2)} Å lattice spacing` : "";
-  $("#summary").innerHTML = `<b>${S.name}</b> ${S.w}×${S.h}px · <b>${S.atoms.length}</b> atoms · spacing ${S.spacing?S.spacing.toFixed(1):"?"} px${nm}` +
+  $("#summary").innerHTML = `<b>${esc(S.name)}</b> ${S.w}×${S.h}px · <b>${S.atoms.length}</b> atoms · spacing ${S.spacing?S.spacing.toFixed(1):"?"} px${nm}` +
     (S.imported?" · <b>imported CSV</b>":"") + (S.manualAdd.length||S.manualDel.length?` · manual: +${S.manualAdd.length} / −${S.manualDel.length}`:"");
   renderLegend();
 }
@@ -756,6 +769,8 @@ function resetState(){
   Object.assign(S,{lat:null,zone:null,twin:null,angle:[],scaleLine:null,calSource:"auto",region:null,stash:null,auto:[],rejected:[],dropped:[],manualAdd:[],manualDel:[],undo:[],atoms:[],labels:null,layers:null,defects:[],imported:false,bgEl:null,bgKind:"original",hover:null,highlight:null});
   ["xx0","xx1","xy0","xy1"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=""; });
   $("#bgSel").value="original"; $("#defTable").innerHTML=""; renderTable();
+  S.req++; S.spacing=0; $("#angleList").innerHTML=""; updateAngleOut();          // pending detections are dropped; spacing, direction scan and angle read-out of the previous image
+  S.bar=null; renderLat(); showZone(null); $("#perInfo").textContent=""; $("#tuneInfo").textContent=""; $("#spInfo").textContent="";   // step-6 tables and summary, viewing direction
   $("#autoTh").checked=true; $("#thInfo").textContent="";                       // new image: layer angle back to auto, view not rotated
   const e=$("#k_theta"); e.value=0; $("#v_theta").textContent="0"; $("#thNum").value=0; S.rot=0;
 }
@@ -766,23 +781,31 @@ async function afterUpload(j, name, detect=true){
   S.imgEl.src="/api/image/"+j.id;
   $("#drop").style.display="none";
   S.pxnm=0; $("#pxnm").value="";
+  const sid=S.sid;
   await findBar(true);
+  if(sid!==S.sid) return false;                    // another image was loaded meanwhile: this load stops here
   if(detect) await runDetect(true);
+  return sid===S.sid;
 }
 async function uploadFile(file){
   try{
     status("Uploading…","busy");
     const r=await fetch("/api/upload?name="+encodeURIComponent(file.name),{method:"POST",body:file});
     if(!r.ok) throw new Error((await r.text()).replace(/<[^>]+>/g," ").trim().slice(0,200));
-    await afterUpload(await r.json(), file.name);
+    const j=await r.json(); clearCase();
+    await afterUpload(j, file.name);
   }catch(e){ status("Upload failed: "+e.message,"err"); }
 }
 async function findBar(initial){
   if(!S.sid) return;
+  if(parseScale($("#barNm").value)===null){
+    if(S.calSource!=="manual") $("#barInfo").textContent="Scale value not understood. Type the length of the scale bar with its unit, for example “2 nm”, “20 Å” or “500 pm”.";
+    renderSummary(); draw(); return; }
   try{
-    const j=await api("/api/scale/"+S.sid,{scale_nm:scaleNm()});
+    const sid=S.sid; const j=await api("/api/scale/"+S.sid,{scale_nm:scaleNm()});
+    if(sid!==S.sid) return;
     if(j.found){ S.bar=j.bbox;
-      if(S.calSource!=="manual" && (initial || !$("#pxnm").value || $("#pxnm").dataset.auto==="1")){ $("#pxnm").value=j.px_per_nm.toFixed(2); $("#pxnm").dataset.auto="1"; S.pxnm=j.px_per_nm; S.calSource="auto"; }
+      if(S.calSource!=="manual" && (initial || !$("#pxnm").value || $("#pxnm").dataset.auto==="1")){ const prev=S.pxnm; $("#pxnm").value=j.px_per_nm.toFixed(2); $("#pxnm").dataset.auto="1"; S.pxnm=j.px_per_nm; S.calSource="auto"; scaleChanged(prev); }
       if(S.calSource!=="manual") $("#barInfo").textContent=`Auto-detected bar: ${j.len_px} px → ${j.px_per_nm.toFixed(2)} px/nm (assuming it is ${$("#barNm").value.trim()}). Check it, or draw the line yourself.`; }
     else { S.bar=null; if(S.calSource!=="manual") $("#barInfo").textContent="No scale bar found automatically — draw a line over it (button above) or type pixels per nm."; }
   }catch(e){ $("#barInfo").textContent="Scale bar search failed: "+e.message; }
@@ -806,16 +829,16 @@ async function runDetect(first){
   return false;
 }
 async function runRecover(){
-  if(!S.sid) return; if(S.imported){ status("Recovery needs a fresh detection (not an imported CSV). Press ‘Detect atoms’ first.","err"); return; }
+  if(!S.sid) return false; if(S.imported){ status("Recovery needs a fresh detection (not an imported CSV). Press ‘Detect atoms’ first.","err"); return false; }
   const my=++S.req; status("Recovering missed atoms… (a few seconds)","busy"); $("#btnRecover").disabled=true;
   try{
     const j=await api("/api/detect/"+S.sid,{scale_nm:scaleNm(), mask_rect:maskRect(), detect:detectParams(), recover:recoverParams(), recover_on:true});
-    if(my!==S.req) return;
+    if(my!==S.req) return null;
     S.spacing=j.spacing;
     S.auto=j.base_kept.map(p=>({x:p[0],y:p[1],src:0})).concat(j.recovered.map(p=>({x:p[0],y:p[1],src:1})));
     S.rejected=j.rejected; S.dropped=j.base_dropped; S.imported=false;
-    rebuildAtoms(); status(`Recovered ${j.recovered.length} atoms · rejected ${j.rejected.length} candidates · dropped ${j.base_dropped.length} weak baseline atoms`);
-  }catch(e){ if(my===S.req) status("Recovery failed: "+e.message,"err"); }
+    rebuildAtoms(); status(`Recovered ${j.recovered.length} atoms · rejected ${j.rejected.length} candidates · dropped ${j.base_dropped.length} weak baseline atoms`); return true;
+  }catch(e){ if(my===S.req) status("Recovery failed: "+e.message,"err"); return false; }
   finally{ $("#btnRecover").disabled=false; }
 }
 let pvTimer=null;
@@ -838,7 +861,7 @@ let tuneTimer=null;
 function scheduleTune(){
   if(!$("#autoTune").checked || $("#autoTh").checked || S.atoms.length<30) return;     // manual angle only; auto angle is tuned when Detect defects runs
   clearTimeout(tuneTimer); tuneTimer=setTimeout(async()=>{
-    try{ $("#tuneInfo").textContent="(tuning…)"; const t=await api("/api/tune",{atoms:S.atoms.map(a=>[a.x,a.y]), theta:+$("#k_theta").value, deg_poly:+$("#k_deg_poly").value}); applyTuned(t); }
+    try{ $("#tuneInfo").textContent="(tuning…)"; const s0=snap(); const t=await api("/api/tune",{atoms:S.atoms.map(a=>[a.x,a.y]), theta:+$("#k_theta").value, deg_poly:+$("#k_deg_poly").value}); if(snap()===s0) applyTuned(t); else $("#tuneInfo").textContent=""; }
     catch(e){ $("#tuneInfo").textContent="(tuning failed: "+e.message+")"; }
   },500);
 }
@@ -847,7 +870,8 @@ async function scanAngles(){
   if(!(S.pxnm>0)){ status("Set pixels per nm in step 0 first.","err"); return; }
   status("Scanning all directions…","busy");
   try{
-    const j=await api("/api/angles",{atoms:S.atoms.map(a=>[a.x,a.y]), px_per_nm:S.pxnm, top:5});
+    const s0=snap(); const j=await api("/api/angles",{atoms:S.atoms.map(a=>[a.x,a.y]), px_per_nm:S.pxnm, top:5});
+    if(snap()!==s0){ status("The atoms, the scale or the image changed during the scan: run it again.","err"); return; }
     const host=$("#angleList"); host.innerHTML="<b>Row directions found</b> (click <i>use</i> to set the layer angle):";
     j.candidates.forEach((c,i)=>{ const row=document.createElement("div"); row.style.cssText="display:flex;align-items:center;gap:6px;margin:4px 0;padding:4px 6px;border:1px solid var(--line);border-radius:6px";
       row.innerHTML=`<b style="min-width:52px;color:var(--text)">${c.angle>0?"+":""}${c.angle.toFixed(1)}&deg;</b><span style="flex:1">rows ${c.row_spacing_nm.toFixed(3)} nm &middot; in-row ${c.in_row_nm.toFixed(3)} nm &middot; shift ~1/3: ${Math.round(c.band_third*100)}% &middot; ~1/2: ${Math.round(c.band_half*100)}% &middot; sharpness ${Math.round(c.sharpness_rel*100)}%</span>`;
@@ -872,12 +896,14 @@ function showZone(z){
   if(z.layer_angles&&z.layer_angles.length) h+=`<br>{111} layer directions: `+z.layer_angles.map(t=>`<button class="useTh" data-t="${t}">${t>0?"+":""}${t.toFixed(1)}&deg;</button>`).join(" ")+` <span>(click to use)</span>`;
   el.innerHTML=h;
   el.querySelectorAll(".useTh").forEach(b=>b.onclick=()=>setTheta(+b.dataset.t,true));
-  const u=el.querySelector("#useSugPx"); if(u) u.onclick=()=>{ const v=z.suggested_px_per_nm; $("#pxnm").value=v; $("#pxnm").dataset.auto="0"; S.calSource="typed"; S.pxnm=v; renderSummary(); draw(); detectZone(); };
+  const u=el.querySelector("#useSugPx"); if(u) u.onclick=()=>{ const v=z.suggested_px_per_nm; const prev=S.pxnm; $("#pxnm").value=v; $("#pxnm").dataset.auto="0"; S.calSource="typed"; S.pxnm=v; scaleChanged(prev); renderSummary(); draw(); detectZone(); };
 }
 async function detectZone(){
   if(!S.atoms.length){ status("No atoms yet.","err"); return null; }
   if(!(S.pxnm>0)){ status("Set pixels per nm in step 0 first.","err"); return null; }
-  try{ const z=await api("/api/zone",{atoms:S.atoms.map(a=>[a.x,a.y]), px_per_nm:S.pxnm, a_nm:latticeA()}); S.zone=z; showZone(z);
+  try{ const s0=snap(); const z=await api("/api/zone",{atoms:S.atoms.map(a=>[a.x,a.y]), px_per_nm:S.pxnm, a_nm:latticeA()});
+       if(snap()!==s0){ status("The atoms, the scale or the image changed while the viewing direction was checked: run it again.","err"); return null; }
+       S.zone=z; showZone(z);
        status(`Viewing direction: ${z.zone}`+(z.scale_warning?" (scale or material mismatch)":"")); return z; }
   catch(e){ status("Viewing-direction check failed: "+e.message,"err"); return null; }
 }
@@ -986,7 +1012,7 @@ function circuitFigs(d){
   const cap=(t,s)=>`<div><div class="hint" style="margin:2px 0"><b style="color:var(--text)">${t}</b> ${s}</div></div>`;
   box.innerHTML=`<div class="stat" style="margin:6px 0 2px"><b>D${d.id}</b> Burgers circuit (FS/RH): ${c.n_legs[0]}+${c.n_legs[1]}+${c.n_legs[0]}+${c.n_legs[1]} atom steps, b = (${c.b_lattice.join(", ")}) lattice units, |b| = ${d.b_mag_nm.toFixed(3)} nm`+(c.matches_detection?" · agrees with the detection":` · <span style="color:var(--warn)">differs from the detected b (${d.b_lattice.join(", ")})</span>`)+`</div>`;
   const row=document.createElement("div"); row.style.cssText="display:flex;gap:12px;flex-wrap:wrap";
-  [[A,"Real crystal (image):","the circuit closes, M → N → O → P → M"],[B,"Perfect reference crystal:","same steps do not close; b = Q → M"]].forEach(([cv_,t,s])=>{ const w=document.createElement("div"); w.innerHTML=cap(t,s); cv_.style.cssText="width:240px;height:240px;border-radius:6px;display:block"; w.appendChild(cv_); row.appendChild(w); });
+  [[A,"Real crystal (image):","the circuit closes, M → N → O → P → M"],[B,"Perfect reference crystal:","same steps do not close; b = Q → M"]].forEach(([cv_,t,s])=>{ const w=document.createElement("div"); w.innerHTML=cap(t,s); cv_.style.cssText="position:static;width:240px;height:240px;border-radius:6px;display:block"; w.appendChild(cv_); row.appendChild(w); });
   box.appendChild(row); return box;
 }
 function renderLat(){
@@ -1014,8 +1040,10 @@ async function runLattice(){
   status("Analyzing the local lattice…","busy"); $("#btnLat").disabled=true;
   try{
     const kn=readKnobs(KL); const params={mis_thr:kn.mis_thr,dom_tol:kn.dom_tol,min_domain:kn.min_domain,min_len:kn.bnd_len};
+    const s0=snap(), sig0=atomSig();
     const j=await api("/api/lattice",{atoms:S.atoms.map(a=>[a.x,a.y]),px_per_nm:S.pxnm,a_nm:latticeA(),zone:$("#zoneSel").value,params,stack:stackParams()});
-    j.sig=atomSig(); S.lat=j; if(j.zone_info){ S.zone=j.zone_info; showZone(S.zone); }
+    if(snap()!==s0){ status("The atoms, the scale or the image changed while step 6 was running: result discarded. Run it again.","err"); return; }
+    j.sig=sig0; S.lat=j; if(j.zone_info){ S.zone=j.zone_info; showZone(S.zone); }
     renderLat(); draw(); setTab("bnd");
     status(`${j.boundaries.length} boundary segment${j.boundaries.length===1?"":"s"}, ${j.dislocations.length} dislocation${j.dislocations.length===1?"":"s"} (viewing direction ${j.zone})`);
   }catch(e){ status("Lattice analysis failed: "+e.message,"err"); }
@@ -1024,8 +1052,8 @@ async function runLattice(){
 function planeTxt(b){ const s=(p,d)=>p?`${p} (${d})`:"–"; return b.plane_left||b.plane_right? `${s(b.plane_left,b.plane_dev_left)} | ${s(b.plane_right,b.plane_dev_right)}` : ""; }
 function boundariesCsv(){ const nm=1/S.pxnm; let t="id,type,direction_deg,length_nm,x0_nm,y0_nm,x1_nm,y1_nm,misorientation_deg,angle_to_111_deg,angle_to_perp_111_deg,plane_left,plane_dev_left_deg,plane_right,plane_dev_right_deg,line_fit,fit_scatter_L1,domain_left,domain_right,theta_left_deg,theta_right_deg,n_atoms\n";
   S.lat.boundaries.forEach(b=>{ t+=`${b.id},"${b.cls}",${b.phi},${(b.length_px*nm).toFixed(3)},${(b.p0[0]*nm).toFixed(3)},${(b.p0[1]*nm).toFixed(3)},${(b.p1[0]*nm).toFixed(3)},${(b.p1[1]*nm).toFixed(3)},${b.misorientation??""},${b.alpha_to_111??""},${b.angle_to_perp??""},${b.plane_left??""},${b.plane_dev_left??""},${b.plane_right??""},${b.plane_dev_right??""},${b.fit??""},${b.fit_rms_L1??""},${b.domain_left??""},${b.domain_right??""},${b.theta_left??""},${b.theta_right??""},${b.n_atoms}\n`; }); return t; }
-function dislocationsCsv(){ const nm=1/S.pxnm; let t="id,source,kind,x_nm,y_nm,b_lattice_1,b_lattice_2,bx_nm,by_nm,b_magnitude_nm,registry_jump_x_p,plane,layers,end,core_misfit\n";
-  S.lat.dislocations.forEach(q=>{ t+=`${q.id},"${q.source}","${q.kind}",${(q.x*nm).toFixed(3)},${(q.y*nm).toFixed(3)},${q.b_lattice?q.b_lattice[0]:""},${q.b_lattice?q.b_lattice[1]:""},${q.b_nm[0].toFixed(4)},${q.b_nm[1].toFixed(4)},${q.b_mag_nm.toFixed(4)},${q.registry_jump??""},${q.plane??""},${q.layers??""},${q.end??""},${q.core_misfit??""}\n`; }); return t; }
+function dislocationsCsv(){ const nm=1/S.pxnm; let t="id,source,kind,x_nm,y_nm,b_lattice_1,b_lattice_2,bx_nm,by_nm,b_magnitude_nm,registry_jump_x_p,plane,layers,end,core_misfit,circuit_steps,circuit_b_lattice_1,circuit_b_lattice_2,circuit_agrees\n";
+  S.lat.dislocations.forEach(q=>{ t+=`${q.id},"${q.source}","${q.kind}",${(q.x*nm).toFixed(3)},${(q.y*nm).toFixed(3)},${q.b_lattice?q.b_lattice[0]:""},${q.b_lattice?q.b_lattice[1]:""},${q.b_nm[0].toFixed(4)},${q.b_nm[1].toFixed(4)},${q.b_mag_nm.toFixed(4)},${q.registry_jump??""},${q.plane??""},${q.layers??""},${q.end??""},${q.core_misfit??""},${q.circuit?q.circuit.n_legs[0]+"+"+q.circuit.n_legs[1]+"+"+q.circuit.n_legs[0]+"+"+q.circuit.n_legs[1]:""},${q.circuit?q.circuit.b_lattice[0]:""},${q.circuit?q.circuit.b_lattice[1]:""},${q.circuit?(q.circuit.matches_detection?1:0):""}\n`; }); return t; }
 function latticeCsv(){ const k=S.pxnm; let t="x_px,y_px,x_nm,y_nm,orientation_deg,misfit,domain,defect,edge\n"; const L=S.lat;
   S.atoms.forEach((a,i)=>{ t+=`${a.x.toFixed(2)},${a.y.toFixed(2)},${(a.x/k).toFixed(4)},${(a.y/k).toFixed(4)},${L.theta[i]},${L.mis[i]},${L.domain[i]},${L.defect[i]?1:0},${L.edge[i]?1:0}\n`; }); return t; }
 (function initLat(){
@@ -1045,14 +1073,16 @@ function latticeCsv(){ const k=S.pxnm; let t="x_px,y_px,x_nm,y_nm,orientation_de
 async function runStack(){
   if(!S.atoms.length){ status("No atoms yet.","err"); return; }
   if(!(S.pxnm>0)){ status("Set pixels per nm in step 0 first (needed for nm distances).","err"); return; }
-  const zsel=$("#zoneSel").value;
+  const zsel=$("#zoneSel").value; const s0=snap();
   if(zsel==="auto"){
     status("Checking the viewing direction…","busy"); const z=await detectZone(); if(!z) return;
+    if(snap()!==s0){ status("The atoms, the scale or the image changed while the viewing direction was checked: run step 5 again.","err"); return; }
     if(z.zone!=="<110>"){ status(`Viewing direction ${z.zone}: {111} layers are not edge-on, so stacking faults and coherent twins cannot be measured here. If you are sure it is <110>, set "Viewing direction" to <110> and run again.`,"err"); return; }
   } else if(zsel!=="<110>"){ status(`Viewing direction set to ${zsel}: the stacking analysis needs <110>.`,"err"); return; }
   status("Analyzing stacking…","busy");
   try{
     const j=await api("/api/stacking",{atoms:S.atoms.map(a=>[a.x,a.y]), px_per_nm:S.pxnm, a_nm:latticeA(), params:stackParams()});
+    if(snap()!==s0){ status("The atoms, the scale or the image changed while step 5 was running: result discarded. Run it again.","err"); return; }
     S.labels=j.label; S.layers=j.layer; S.defects=j.defects; S.twin=j.twin||null; S.stash={sig:atomSig(),labels:S.labels,layers:S.layers,defects:S.defects,twin:S.twin};
     $("#thInfo").textContent=`(${j.theta.toFixed(2)}°)`; $("#perInfo").textContent=`(${j.period_px.toFixed(1)} px)`;
     if($("#autoTh").checked) setTheta(j.theta,false);
@@ -1061,11 +1091,28 @@ async function runStack(){
     $("#colorSel").value="defect"; renderTable(); renderSummary(); draw();
     const c={}; S.labels.forEach(l=>c[l]=(c[l]||0)+1);
     const lc=j.layer_check, lw=lc&&lc.warning?` · WARNING: {111} layer spacing ${lc.d_nm.toFixed(3)} nm differs from a/√3 = ${lc.expected_nm.toFixed(3)} nm by ${lc.deviation_pct>0?"+":""}${lc.deviation_pct} % (limit 8 %): check the scale and material, or the image is distorted (drift); the defect labels may be wrong`:"";
-    status(`${j.n_layers} layers · ${j.defects.length} defect planes · ${(c[-1]||0)} atoms undetermined`+(j.angle_pick&&j.angle_pick.note?` · ${j.angle_pick.note}`:"")+lw, lw?"err":undefined);
+    status(`${j.n_layers} layers · ${j.defects.length} defect plane${j.defects.length===1?"":"s"} · ${(c[-1]||0)} atoms undetermined`+(j.angle_pick&&j.angle_pick.note?` · ${j.angle_pick.note}`:"")+lw, lw?"err":undefined);
   }catch(e){ status("Defect analysis failed: "+e.message,"err"); }
 }
 
 // ---- CSV -------------------------------------------------------------------------------------------------------------------------------------
+// calibration and every setting in use, to keep next to the exported results (step 5 shows the tuned values in its sliders after a run)
+function settingsJson(){
+  const n=k=>S.atoms.filter(a=>a.src===k).length, dp=detectParams(), ks=readKnobs(KS);
+  return JSON.stringify({
+    program:"TEM-AtomTrace", version:APP_VERSION, saved:new Date().toISOString(),
+    image:{name:S.name, width_px:S.w, height_px:S.h},
+    calibration:{px_per_nm:S.pxnm>0?S.pxnm:null, source:{manual:"line drawn by hand",auto:"auto-detected scale bar",typed:"typed value"}[S.calSource]||S.calSource, scale_bar_text:$("#barNm").value.trim(), ignore_scale_bar_and_label:$("#maskBar").checked, scale_line_px:S.scaleLine?{a:S.scaleLine.a,b:S.scaleLine.b}:null, ignore_rectangle_px:maskRect()},
+    material:{lattice_constant_nm:latticeA()},
+    viewing_direction:{setting:$("#zoneSel").value, found:S.zone?S.zone.zone:(S.lat?S.lat.zone:null)},
+    step1_detection:Object.assign({},dp,{spacing_auto:$("#autoSp").checked, spacing_px_used:S.spacing||null, columns_are_dark:$("#invertImg").checked}),
+    step2_recovery:recoverParams(),
+    step5_stacking:Object.assign({},ks,{layer_angle_auto:$("#autoTh").checked, auto_tune:$("#autoTune").checked, period_auto:$("#autoPer").checked}),
+    step6_lattice:readKnobs(KL),
+    atoms:{total:S.atoms.length, detected:n(0), recovered:n(1), added_by_hand:n(2), removed_by_hand:S.manualDel.length, positions_loaded_from_file:!!S.imported},
+    results:{defect_planes:S.labels?S.defects.length:null, boundaries:S.lat?S.lat.boundaries.length:null, dislocations:S.lat?S.lat.dislocations.length:null}
+  },null,2)+"\n";
+}
 function atomsCsv(){
   const k=S.pxnm>0?S.pxnm:NaN; let s="x_px,y_px,x_nm,y_nm,source\n";
   for(const a of S.atoms) s+=`${a.x.toFixed(2)},${a.y.toFixed(2)},${(a.x/k).toFixed(4)},${(a.y/k).toFixed(4)},${a.src}\n`;
@@ -1086,16 +1133,21 @@ function loadCsvText(text){
   const delim = lines[0].includes(",") ? "," : lines[0].includes("\t") ? "\t" : ";";
   const head=lines[0].toLowerCase().split(delim).map(s=>s.trim());
   const col=n=>head.findIndex(h=>h===n || h.startsWith(n+"(") || h.startsWith(n+" "));
-  const hasHead=head.some(h=>/[a-z]/.test(h));
-  let xi=col("x_px"), yi=col("y_px"), useNm=false;
-  if(xi<0||yi<0){ xi=col("x"); yi=col("y"); }
-  if(xi<0||yi<0){ xi=col("x_nm"); yi=col("y_nm"); useNm=true; }
-  if(!hasHead){ xi=0; yi=1; }
-  if(xi<0||yi<0) throw new Error("need columns x_px,y_px (or x,y)");
+  const hasHead=head.some(h=>h!=="" && !isFinite(Number(h)));              // a header has at least one field that is not a number ("1e2" is a number)
+  let xi=0, yi=1, useNm=false;                                               // no header: first two columns, in pixels
+  if(hasHead){
+    xi=col("x_px"); yi=col("y_px");
+    if(xi<0||yi<0){ xi=col("x"); yi=col("y"); useNm=false;
+      if(xi>=0&&yi>=0){ const unit=h=>{ const u=h.slice(1).replace(/[()\[\]\s_]/g,""); if(u===""||u==="px"||u==="pixel"||u==="pixels") return "px"; if(u==="nm"||u==="nanometer"||u==="nanometers") return "nm"; throw new Error("unit not supported in column “"+h+"” (use px or nm)"); };
+        const ux=unit(head[xi]), uy=unit(head[yi]); if(ux!==uy) throw new Error("x and y columns have different units"); useNm=ux==="nm"; } }
+    if(xi<0||yi<0){ xi=col("x_nm"); yi=col("y_nm"); useNm=xi>=0&&yi>=0; }
+  }
+  if(xi<0||yi<0) throw new Error("need columns x_px,y_px (or x,y, or x_nm,y_nm)");
   const si=col("source"), li=col("label"), layi=col("layer");
   const pts=[], labs=[], lays=[];
   for(const ln of lines.slice(hasHead?1:0)){
-    const f=ln.split(delim).map(Number); let x=f[xi], y=f[yi]; if(!isFinite(x)||!isFinite(y)) continue;
+    const raw=ln.split(delim).map(t=>t.trim()); if(!raw[xi]||!raw[yi]) continue;        // missing coordinate: skip the row (an empty field is not 0)
+    const f=raw.map(Number); let x=f[xi], y=f[yi]; if(!isFinite(x)||!isFinite(y)) continue;
     if(useNm){ if(!(S.pxnm>0)) throw new Error("CSV is in nm — set pixels per nm first"); x*=S.pxnm; y*=S.pxnm; }
     pts.push({x,y,src:si>=0&&isFinite(f[si])?f[si]:0}); if(li>=0) labs.push(f[li]); if(layi>=0) lays.push(f[layi]);
   }
@@ -1109,7 +1161,8 @@ function nearest(px,py,maxPx){ let b=-1,bd=maxPx; for(let i=0;i<S.atoms.length;i
 function addAtom(ix,iy){ S.manualAdd.push([ix,iy]); S.undo.push({t:"add"}); rebuildAtoms(); }
 function delAtom(i){
   const a=S.atoms[i]; if(!a) return;
-  if(a.src===2){ const j=S.manualAdd.findIndex(p=>Math.hypot(p[0]-a.x,p[1]-a.y)<1e-6); if(j>=0){ S.undo.push({t:"unadd",p:S.manualAdd[j]}); S.manualAdd.splice(j,1); } }
+  const j=a.src===2 ? S.manualAdd.findIndex(p=>Math.hypot(p[0]-a.x,p[1]-a.y)<1e-6) : -1;
+  if(j>=0){ S.undo.push({t:"unadd",p:S.manualAdd[j]}); S.manualAdd.splice(j,1); }
   else { S.manualDel.push([a.x,a.y]); S.undo.push({t:"del"}); }
   rebuildAtoms();
 }
@@ -1391,6 +1444,7 @@ $("#btnUpload").onclick=()=>$("#fileIn").click();
 $("#fileIn").onchange=e=>{ if(e.target.files[0]) uploadFile(e.target.files[0]); e.target.value=""; };
 // ---- tutorial / validation cases ----
 let CASES=[], curCase=null;
+function clearCase(){ curCase=null; $("#caseCard").style.display="none"; $("#caseSel").value=""; }
 function caseValsText(c){
   return `pixels_per_nm: ${c.pxnm??""}\nscale_text: ${c.scale_text||""}\nlattice_constant_nm: ${c.material}\nviewing_direction: ${c.zone}\nignore_scale_bar: ${c.mask_bar?"yes":"no"}\nstep5_first: ${c.run_step5_first?"yes":"no"}`;
 }
@@ -1405,7 +1459,8 @@ async function applyCaseVals(){
   const v=parseVals($("#caseVals").value);
   if(v.scale_text) $("#barNm").value=v.scale_text;
   $("#maskBar").checked=/^y/i.test(v.ignore_scale_bar||"y");
-  if(v.pixels_per_nm){ $("#pxnm").value=v.pixels_per_nm; $("#pxnm").dataset.auto="0"; S.calSource="typed"; S.pxnm=+v.pixels_per_nm; }
+  if(v.pixels_per_nm){ const prev=S.pxnm; $("#pxnm").value=v.pixels_per_nm; $("#pxnm").dataset.auto="0"; S.calSource="typed"; S.pxnm=+v.pixels_per_nm; scaleChanged(prev);
+    $("#barInfo").textContent=`Scale from the case values: ${(+v.pixels_per_nm).toFixed(2)} px/nm`+(S.bar?` (scale bar found in the image: ${S.bar[2]-S.bar[0]} px long)`:"")+"."; }
   if(v.lattice_constant_nm){ const m=$("#material"); const has=[...m.options].some(o=>o.value===v.lattice_constant_nm);
     if(has) m.value=v.lattice_constant_nm; else { m.value="custom"; $("#aNum").value=v.lattice_constant_nm; }
     $("#customA").style.display=m.value==="custom"?"":"none"; }
@@ -1417,13 +1472,16 @@ async function applyCaseVals(){
   try{
     // same atoms as the batch scripts and the paper: the designed coordinates where the case has them, otherwise detection + recovery
     if(curCase && curCase._atoms){ useCaseAtoms(curCase._atoms); status(`Values applied, ${S.atoms.length} atoms loaded (the case's designed coordinates). `+next,"ok"); }
-    else if(await runDetect(false)){ await runRecover(); status(`Values applied, ${S.atoms.length} atoms (detection + recovery). `+next,"ok"); }
+    else if(await runDetect(false)){ const ok=await runRecover();
+      if(ok===true) status(`Values applied, ${S.atoms.length} atoms (detection + recovery). `+next,"ok");
+      else if(ok===false) status(`Values applied, ${S.atoms.length} atoms detected, but the recovery of weak columns (step 2) failed. Press ‘Recover missed atoms’ to try again.`,"err"); }
   }finally{ btn.disabled=false; btn.textContent="Apply values & detect atoms"; }
 }
 $("#caseSel").onchange=async e=>{
-  const c=CASES.find(x=>x.id===e.target.value); if(!c) return; if(c.released===false){ status("This image will be released after publication of the related study.","err"); return; } curCase=c; status("Loading "+c.title+"…","busy");
+  const c=CASES.find(x=>x.id===e.target.value); if(!c) return; if(c.released===false){ status("This image will be released after publication of the related study.","err"); return; } status("Loading "+c.title+"…","busy");
   try{
-    const j=await api("/api/case/"+c.id,{}); c._atoms=j.atoms||null; await afterUpload(j,c.file,false);      // detection runs once, with the case values below
+    const j=await api("/api/case/"+c.id,{}); curCase=c; c._atoms=j.atoms||null;
+    if(!(await afterUpload(j,c.file,false))) return;      // detection runs once, with the case values below; stop if another image was loaded meanwhile
     $("#caseCard").style.display=""; $("#caseTitle").textContent=c.title; $("#caseWhat").textContent=c.what; $("#caseWant").textContent=c.want;
     $("#caseCredit").textContent=c.credit||""; $("#caseCredit").style.display=c.credit?"":"none";
     $("#caseVals").value=caseValsText(c); let n=""; try{ n=localStorage.getItem("case_notes_"+c.id)||""; }catch(_){} $("#caseNotes").value=n;
@@ -1441,9 +1499,9 @@ $("#btnLine").onclick=()=>{ if(!S.w) return status("Load an image first.","err")
 $("#btnLineClear").onclick=()=>{ S.scaleLine=null; if(S.calSource==="manual"){ S.calSource="auto"; $("#pxnm").dataset.auto="1"; findBar(true).then(()=>scheduleDetect()); } draw(); };
 $("#barNm").oninput=()=>{ if(S.scaleLine) applyLineCalibration(); };
 $("#barNm").onchange=()=>{ if(S.scaleLine) applyLineCalibration(); else { $("#pxnm").dataset.auto="1"; findBar(true); } };
-$("#pxnm").oninput=e=>{ e.target.dataset.auto="0"; S.calSource="typed"; S.pxnm=+e.target.value||0; renderSummary(); draw(); };
+$("#pxnm").oninput=e=>{ const prev=S.pxnm; e.target.dataset.auto="0"; S.calSource="typed"; S.pxnm=+e.target.value||0; scaleChanged(prev); renderSummary(); draw(); };
 $("#btnDetect").onclick=()=>runDetect(false);
-$("#btnResetD").onclick=()=>{ setKnobs(KD,DEF.detect); $("#autoSp").checked=true; $("#maskBar").checked=true; runDetect(false); };
+$("#btnResetD").onclick=()=>{ setKnobs(KD,DEF.detect); $("#autoSp").checked=true; $("#maskBar").checked=true; $("#invertImg").checked=false; runDetect(false); };
 $("#btnRecover").onclick=runRecover;
 $("#btnClearRec").onclick=()=>{ S.auto=S.auto.filter(a=>a.src===0); S.rejected=[]; S.dropped=[]; rebuildAtoms(); runDetect(false); };
 $("#btnResetR").onclick=()=>{ setKnobs(KR,DEF.recover); $("#dropUnc").checked=!!DEF.recover.drop_unconfirmed; schedulePreview(); };
@@ -1466,7 +1524,7 @@ $("#csvIn").onchange=async e=>{
   }catch(err){ status("CSV load failed: "+err.message,"err"); }
 };
 $("#btnStack").onclick=runStack;
-$("#btnResetS").onclick=()=>{ setKnobs(KS,DEF.stack); $("#autoTh").checked=true; $("#autoPer").checked=true; };
+$("#btnResetS").onclick=()=>{ setKnobs(KS,DEF.stack); setTheta(0,false); $("#autoTh").checked=true; $("#autoPer").checked=true; $("#autoTune").checked=true; };
 $("#btnClearStack").onclick=()=>{ S.stash=null; S.twin=null; S.labels=null; S.layers=null; S.defects=[]; $("#colorSel").value="source"; renderTable(); renderSummary(); draw(); };
 $("#btnSaveLab").onclick=()=>{ if(!S.labels) return status("Run ‘Detect defects’ first.","err"); download(baseName()+"_atoms_labelled.csv",labelledCsv()); };
 $("#btnSaveDef").onclick=()=>{ if(!S.defects.length) return status("No defect table yet.","err"); download(baseName()+"_defects.csv",defectCsv()); };
@@ -1475,6 +1533,7 @@ $("#bgSel").onchange=()=>{ S.bgKind=$("#bgSel").value; if(S.bgKind==="original"|
 $("#btnFit").onclick=fit;
 $("#btnCollapse").onclick=()=>{ const c=$("#main").classList.toggle("collapsed"); $("#btnCollapse").textContent=c?"▴ show":"▾ hide"; };
 $("#btnPng").onclick=openExport;
+$("#btnSaveSet").onclick=()=>{ if(!S.w) return status("Load an image first.","err"); download(baseName()+"_settings.json",settingsJson(),"application/json"); };
 init().catch(e=>status("Init failed: "+e.message,"err"));
 
 // ---- links from each step to its page in the user manual (static/manual) ----

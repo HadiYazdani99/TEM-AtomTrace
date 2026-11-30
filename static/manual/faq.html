@@ -47,7 +47,7 @@ function toggleTheme(){var d=document.documentElement,c=d.dataset.theme||(matchM
 document.addEventListener('DOMContentLoaded',function(){var s=document.getElementById('q');if(!s)return;s.addEventListener('keydown',function(e){if(e.key==='Enter'&&s.value.trim())location.href='search.html?q='+encodeURIComponent(s.value.trim());});});
 </script></head><body><div class="wrap">
 <nav><div class="brand">TEM-AtomTrace</div><div class="ver">User manual · version 1.0.0</div><input id="q" class="search" placeholder="Search the manual (Enter)" aria-label="Search the manual">
-<a href="index.html">Overview</a><a href="quickstart.html">Quick start</a><a href="concepts.html">Concepts: stacking and defects</a><a href="interface.html">The window</a><hr><a href="step0.html">0  Image and scale</a><a href="step1.html">1  Detect atoms</a><a href="step2.html">2  Recover missed atoms</a><a href="step3.html">3  Edit by hand, measure angle</a><a href="step4.html">4  Save / load atoms</a><a href="step5.html">5  Find 2D defects</a><a href="step6.html">6  Boundaries and dislocations</a><a href="export.html">Export image</a><hr><a href="tutorials.html">Tutorials (31 images)</a><a href="files.html">Output files</a><a href="faq.html" class=on>Troubleshooting / FAQ</a><a href="about.html">Validation, citing, license</a><hr><a href="/" target="_blank">Open the app ↗</a></nav>
+<a href="index.html">Overview</a><a href="quickstart.html">Quick start</a><a href="concepts.html">Concepts: stacking and defects</a><a href="interface.html">The window</a><hr><a href="step0.html">0  Image and scale</a><a href="step1.html">1  Detect atoms</a><a href="step2.html">2  Recover missed atoms</a><a href="step3.html">3  Edit by hand, measure angle</a><a href="step4.html">4  Save / load atoms</a><a href="step5.html">5  Find 2D defects</a><a href="step6.html">6  Boundaries and dislocations</a><a href="export.html">Export image</a><hr><a href="tutorials.html">Tutorials (31 cases)</a><a href="files.html">Output files</a><a href="faq.html" class=on>Troubleshooting / FAQ</a><a href="about.html">Validation, citing, license</a><hr><a href="/" target="_blank">Open the app ↗</a></nav>
 <main><button class="theme" onclick="toggleTheme()">Light / dark</button><h1>Troubleshooting / FAQ</h1><p class="lead">Common problems and what to do.</p>
 <h3 id="scale">The scale bar is not found, or the px/nm looks wrong</h3>
 <p>Draw the line by hand (step 0). Bars with end caps or outlines fool the automatic detection. If step 5 warns of a material mismatch and offers another px/nm, check the scale bar again before accepting it; the lattice constant could also be wrong.</p>
@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded',function(){var s=document.getElemen
 <h3 id="undet">Step 5 leaves most atoms undetermined</h3>
 <ul><li>Check the layers are level in the rotated view; fix the angle by hand if not.</li>
 <li>Check the viewing direction really is ⟨110⟩ (two row sets 70.5° apart).</li>
-<li>At low magnification (under ~30 px/nm) the sideways shift is under a pixel: use a higher-magnification image or a crop of it.</li>
+<li>At low magnification (under ~30 px/nm) the sideways shift between layers (about 0.07 nm) is 2 px or less: use an image recorded at higher magnification.</li>
 <li>Many missing atoms break the layers: improve steps 1–3 first.</li>
 <li>Lowering <i>Sign confidence</i> gives more calls but more mistakes; do it only with care.</li></ul>
 <h3 id="type">A defect has the wrong type</h3>
