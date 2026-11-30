@@ -63,11 +63,21 @@ def _num(d, defaults):
 class Session:
     def __init__(self, raw_bytes, name="image"):
         im = Image.open(io.BytesIO(raw_bytes))
-        arr = np.array(im)
+        native = np.array(im)
+        arr = native
         if arr.ndim == 3:
             arr = arr[..., :3].mean(-1)
         arr = arr.astype(np.float64)
-        self.raw = arr         # as loaded (scale-bar search and display always use this)
+        bad = ~np.isfinite(arr)
+        if arr.ndim != 2 or min(arr.shape) < 32:
+            raise ValueError("the image is smaller than 32 x 32 pixels")
+        if bad.any():          # NaN / inf pixels (floating-point TIFF): replaced by the median so display and filters stay finite
+            if bad.all(): raise ValueError("the image has no finite pixel values")
+            arr = arr.copy(); arr[bad] = np.median(arr[~bad])
+        self.raw = arr         # as loaded (display always uses this)
+        bits = getattr(im, "tag_v2", {}).get(258, ()) if im.format == "TIFF" else ()       # TIFF BitsPerSample: a 16-bit RGB file is decoded to 8 bit
+        deep = native.dtype != np.uint8 or any(int(b) > 8 for b in (bits if isinstance(bits, (tuple, list)) else (bits,)))
+        self.bar_img = A.bar_search_image(arr, eight_bit=not deep)   # 8-bit intensity scale for the scale-bar search (deeper files rescaled)
         self.gray = arr        # analyzed image (inverted when params invert = 1)
         self._inv = 0
         self.name = name
@@ -88,7 +98,7 @@ class Session:
         key = float(scale_nm)
         if key not in self._bar:
             try:
-                pxnm, mask, (yb, x0, x1) = A.find_scale_bar(self.raw, key)
+                pxnm, mask, (yb, x0, x1) = A.find_scale_bar(self.bar_img, key)
                 ln = x1 - x0
                 self._bar[key] = dict(len_px=int(ln), mask=mask, bbox=[int(x0), int(yb), int(x1)]) if ln >= 20 else None
             except Exception:
@@ -197,11 +207,13 @@ class Session:
             _, im = self._bandpass(mask, sp, d)
         elif kind == "normalized":
             _, bp = self._bandpass(mask, sp, d)
-            im = bp / (np.sqrt(ndi.gaussian_filter(bp ** 2, sp * d["norm_f"])) + 1e-6)
+            im = bp / (np.sqrt(wide_gaussian(bp ** 2, sp * d["norm_f"])) + 1e-6)      # same normalisation as detect()
         elif kind == "bragg":
             im = self._filtered(mask, sp, r)
-        else:
+        elif kind in ("original", "raw", "gray"):
             im = self.gray
+        else:
+            raise ValueError("unknown preview kind '%s' (use bandpass, normalized or bragg)" % kind)
         lo, hi = np.percentile(im, [1, 99.5])
         out = np.clip((im - lo) / max(hi - lo, 1e-9), 0, 1)
         buf = io.BytesIO(); Image.fromarray((out * 255).astype(np.uint8)).save(buf, "PNG")

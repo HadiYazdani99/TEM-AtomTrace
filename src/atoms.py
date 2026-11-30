@@ -16,10 +16,27 @@ def load_gray(path):
     return im.astype(np.float64)
 
 
+def bar_search_image(gray, eight_bit):
+    """Image on the 8-bit intensity scale (0..255) on which the white scale bar is searched.
+
+    gray is the gray image as analyzed (float, finite). 8-bit files (eight_bit True) are used as they are. Other bit
+    depths (16-bit and floating-point TIFF, 1-bit images) are mapped linearly from their own minimum..maximum to
+    0..255, so that the white threshold of find_scale_bar means the same thing for every file type. Only the bar
+    search uses this image; the column analysis keeps the original values."""
+    a = np.asarray(gray, np.float64)
+    if eight_bit: return a
+    lo, hi = a.min(), a.max()
+    if not (hi > lo): return np.zeros(a.shape)                  # flat image: nothing can be a bar
+    return (a - lo) / (hi - lo) * 255.0
+
+
 def find_scale_bar(im, scale_nm):
-    """Locate the white scale bar in the bottom-left; return (px_per_nm, mask, bbox)."""
+    """Locate the white scale bar in the bottom-left; return (px_per_nm, mask, bbox).
+    im is on the 8-bit intensity scale (see bar_search_image); white = 225 or more."""
     h, w = im.shape
     sub = im[int(0.80 * h):, : int(0.40 * w)]
+    if sub.size == 0 or sub.max() <= sub.min():                 # flat search region (also an all-white one): no bar
+        return 0.0, np.zeros_like(im, bool), (int(0.80 * h), 0, 0)
     white = sub >= 225
     # longest horizontal run of white pixels = the bar
     best = (0, 0, 0, 0)
@@ -83,15 +100,20 @@ def ring_period(x, win, pmin=8, pmax=150, min_strength=1.5):
     orientation, so it works for patchwork lattices). On images where the autocorrelation works this
     agrees with it to ~2% (median ratio 0.98)."""
     P = np.abs(np.fft.fftshift(np.fft.fft2(x * win))) ** 2
+    H, W = P.shape; n = max(H, W)
     yy, xx = np.indices(P.shape)
-    r = np.hypot(yy - P.shape[0] // 2, xx - P.shape[1] // 2).astype(int)
+    # radial frequency in units of 1/n px: each axis is scaled by its own length, so that a rectangular image gives the
+    # same period as a square one (for a square image both factors are exactly 1 and nothing changes)
+    r = np.hypot((yy - H // 2) * (n / H), (xx - W // 2) * (n / W)).astype(int)
     prof = np.bincount(r.ravel(), P.ravel()) / np.maximum(np.bincount(r.ravel()), 1)
-    kmax = P.shape[0] // 2
+    kmax = n // 2
     prof = prof[:kmax]
     z = np.log(prof + 1e-12) - ndi.gaussian_filter1d(np.log(prof + 1e-12), 12)
-    lo, hi = int(np.ceil(x.shape[0] / pmax)), int(x.shape[0] / pmin)
+    lo, hi = int(np.ceil(n / pmax)), int(n / pmin)
+    hi = min(hi, len(z))
+    if hi <= lo: return None
     k = lo + int(np.argmax(z[lo:hi]))
-    return float(x.shape[0] / k) if z[k] >= min_strength else None
+    return float(n / k) if z[k] >= min_strength else None
 
 
 def detect_atoms(im, mask, spacing=None, thresh_rel=0.15):

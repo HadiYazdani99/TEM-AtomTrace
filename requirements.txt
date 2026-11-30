@@ -3,4 +3,4 @@ numpy>=1.24
 scipy>=1.10
 scikit-image>=0.20
 pillow>=10
-matplotlib>=3.7   # only for the figure, table and benchmark scripts
+matplotlib>=3.7   # only for the scripts in validation/

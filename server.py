@@ -1,6 +1,7 @@
 """Local web server for the TEM-AtomTrace GUI (adds incoherent boundaries and dislocations).
 
-    python3 app/server.py            # then open http://127.0.0.1:8765
+    python3 server.py                # then open http://127.0.0.1:8766  (start.command / start.bat do this for you;
+                                     # --no-browser: do not open the page, PORT=<n>: another port)
 Images stay on this machine. State lives in memory only (refresh = start over).
 """
 import os, sys, uuid, threading, webbrowser, traceback, html
@@ -33,14 +34,79 @@ def on_error(e):
 
 
 SESSIONS = {}
-LOCK = threading.Lock()
+LOCK = threading.Lock()        # one heavy computation at a time
+SLOCK = threading.Lock()       # the table of open images only, so that an image is served while a computation runs
 MAX_SESSIONS = 6
 
 
+def _store(s):
+    """Add an image to the table; a full table drops the image that was used least recently."""
+    sid = uuid.uuid4().hex[:10]
+    with SLOCK:
+        if len(SESSIONS) >= MAX_SESSIONS: SESSIONS.pop(next(iter(SESSIONS)))
+        SESSIONS[sid] = s
+    return sid
+
+
 def get(sid):
-    s = SESSIONS.get(sid)
-    if s is None: abort(404, "unknown image id (server restarted?) - re-upload")
+    with SLOCK:
+        s = SESSIONS.pop(sid, None)
+        if s is not None: SESSIONS[sid] = s           # most recently used last
+    if s is None: abort(404, "unknown image id (server restarted, or more than %d images opened since) - load the image again" % MAX_SESSIONS)
     return s
+
+
+def _body():
+    """JSON body of a POST as a dict; anything else is a client error (400), not a server fault."""
+    j = request.get_json(silent=True)
+    if j is None and not request.get_data(): return {}
+    if not isinstance(j, dict): abort(400, "the request body must be a JSON object")
+    return j
+
+
+def _positive(v, what, default=None):
+    """Finite number > 0, or a 400 error that names the field."""
+    if v in (None, "") and default is not None: return float(default)
+    try: x = float(v)
+    except (TypeError, ValueError, OverflowError): x = float("nan")
+    if not (np.isfinite(x) and x > 0): abort(400, "%s must be a number greater than zero" % what)
+    return x
+
+
+def _obj(v, what):
+    """Optional settings object of a request: a JSON object (or nothing)."""
+    if v is None: return {}
+    if not isinstance(v, dict): abort(400, "%s must be a JSON object" % what)
+    return v
+
+
+def _rect(v):
+    """Optional ignore-rectangle [x0, y0, x1, y1] in pixels."""
+    if v is None: return None
+    try: r = [float(x) for x in v]
+    except (TypeError, ValueError, OverflowError): r = []
+    if len(r) != 4 or not np.isfinite(r).all(): abort(400, "mask_rect must be four finite numbers [x0, y0, x1, y1]")
+    return r
+
+
+def _atoms(j, nmin):
+    """Column positions of a request as an (n, 2) array of finite numbers with at least nmin different points."""
+    try: xy = np.array(j.get("atoms"), float)
+    except (TypeError, ValueError, OverflowError): xy = None
+    if xy is None or xy.ndim != 2 or xy.shape[1] != 2: abort(400, "atoms must be a list of [x, y] pairs")
+    if len(xy) < nmin: abort(400, "need at least %d atoms" % nmin)
+    if not np.isfinite(xy).all(): abort(400, "atom coordinates must be finite numbers")
+    if len(np.unique(xy.round(3), axis=0)) < nmin: abort(400, "need at least %d different atom positions" % nmin)
+    return xy
+
+
+def _px(j):
+    v = j.get("px_per_nm")
+    if v in (None, "", 0): abort(400, "set pixels-per-nm first (scale bar)")
+    try: px = float(v)
+    except (TypeError, ValueError, OverflowError): px = float("nan")
+    if not (np.isfinite(px) and px > 0): abort(400, "set pixels-per-nm first (scale bar)")
+    return px
 
 
 def _pts(a):
@@ -66,10 +132,7 @@ def upload():
         s = P.Session(raw, name)
     except Exception as e:
         abort(400, f"could not read image ({e}). Use PNG, JPG or TIFF.")
-    sid = uuid.uuid4().hex[:10]
-    with LOCK:
-        if len(SESSIONS) >= MAX_SESSIONS: SESSIONS.pop(next(iter(SESSIONS)))
-        SESSIONS[sid] = s
+    sid = _store(s)
     return jsonify(id=sid, width=s.shape[1], height=s.shape[0])
 
 
@@ -79,10 +142,7 @@ def sample(name):
     f = (base / name).resolve()
     if base not in f.parents or f.suffix.lower() not in IMG_EXT or not f.is_file(): abort(404)
     s = P.Session(f.read_bytes(), f.name)
-    sid = uuid.uuid4().hex[:10]
-    with LOCK:
-        if len(SESSIONS) >= MAX_SESSIONS: SESSIONS.pop(next(iter(SESSIONS)))
-        SESSIONS[sid] = s
+    sid = _store(s)
     return jsonify(id=sid, width=s.shape[1], height=s.shape[0], name=f.name)
 
 
@@ -92,7 +152,7 @@ CASES_DIR = HERE / "validation_images"
 def _cases():
     import json
     f = CASES_DIR / "cases.json"
-    return json.loads(f.read_text()) if f.is_file() else []
+    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else []
 
 
 @app.get("/api/cases")
@@ -106,10 +166,7 @@ def case(cid):
     f = (CASES_DIR / c["file"]).resolve() if c else None
     if not c or CASES_DIR.resolve() not in f.parents or not f.is_file(): abort(404)
     s = P.Session(f.read_bytes(), f.name)
-    sid = uuid.uuid4().hex[:10]
-    with LOCK:
-        if len(SESSIONS) >= MAX_SESSIONS: SESSIONS.pop(next(iter(SESSIONS)))
-        SESSIONS[sid] = s
+    sid = _store(s)
     csv = f.with_name(f.stem + "_atoms.csv")          # designed coordinates (synthetic / MD cases): used instead of detection,
     atoms = np.loadtxt(csv, delimiter=",", skiprows=1, usecols=(0, 1)).round(2).tolist() if csv.is_file() else None   # as in the batch scripts
     return jsonify(id=sid, width=s.shape[1], height=s.shape[0], name=f.name, atoms=atoms)
@@ -128,7 +185,7 @@ def samples():
 
 @app.post("/api/scale/<sid>")
 def scale(sid):
-    s = get(sid); nm = float(request.json.get("scale_nm", 2))
+    s = get(sid); nm = _positive(_body().get("scale_nm"), "the scale-bar length (nm)", 2)
     b = s.bar(nm)
     return jsonify(found=bool(b), len_px=b["len_px"] if b else None, bbox=b["bbox"] if b else None,
                    px_per_nm=(b["len_px"] / nm) if b else None)
@@ -136,15 +193,17 @@ def scale(sid):
 
 @app.post("/api/detect/<sid>")
 def detect(sid):
-    s = get(sid); j = request.json or {}
-    nm = float(j.get("scale_nm", 2))
+    s = get(sid); j = _body()
+    nm = _positive(j.get("scale_nm"), "the scale-bar length (nm)", 2)
+    dp = _obj(j.get("detect"), "detect"); rp = _obj(j.get("recover"), "recover"); rect = _rect(j.get("mask_rect"))
     with LOCK:
-        s.rect = j.get("mask_rect")
-        d = s.detect(j.get("detect", {}), nm)
+        s.rect = rect
+        try: d = s.detect(dp, nm)
+        except ValueError as e: abort(422, str(e))            # for example: the lattice spacing could not be measured
         out = dict(atoms=_pts(d["pts"]), spacing=d["spacing"], n=len(d["pts"]),
                    bar=d["bar"]["bbox"] if d["bar"] else None)
         if j.get("recover_on"):
-            r = s.recover(d["pts"], j.get("recover", {}), nm, j.get("detect", {}))
+            r = s.recover(d["pts"], rp, nm, dp)
             out.update(base_kept=_pts(r["base_kept"]), base_dropped=_pts(r["base_dropped"]),
                        recovered=_pts(r["recovered"]), rejected=_pts(r["rejected"]))
     return jsonify(out)
@@ -154,33 +213,38 @@ def detect(sid):
 def preview(sid, kind):
     import json
     s = get(sid)
-    d = json.loads(request.args.get("detect", "{}")); r = json.loads(request.args.get("recover", "{}"))
+    if kind not in ("bandpass", "normalized", "bragg", "original"): abort(400, "unknown preview kind (use bandpass, normalized or bragg)")
+    try:
+        d = json.loads(request.args.get("detect", "{}")); r = json.loads(request.args.get("recover", "{}"))
+        rect = json.loads(request.args.get("mask_rect", "null"))
+    except ValueError: abort(400, "detect, recover and mask_rect must be JSON")
+    d = _obj(d, "detect"); r = _obj(r, "recover"); rect = _rect(rect)
+    nm = _positive(request.args.get("scale_nm"), "the scale-bar length (nm)", 2)
     with LOCK:
-        s.rect = json.loads(request.args.get("mask_rect", "null"))
-        png = s.preview(kind, d, r, float(request.args.get("scale_nm", 2)))
+        s.rect = rect
+        png = s.preview(kind, d, r, nm)
     return send_file(io.BytesIO(png), mimetype="image/png")
 
 
 @app.post("/api/stacking")
 def stacking():
-    j = request.json
-    xy = np.array(j["atoms"], float).reshape(-1, 2)
-    if len(xy) < 30: abort(400, "need at least 30 atoms")
-    px = float(j.get("px_per_nm") or 0)
-    if px <= 0: abort(400, "set pixels-per-nm first (scale bar)")
-    kw = {k: j["params"][k] for k in ("conf", "min_len", "sig_p", "min_abs", "deg_poly", "extent_p", "gap_p") if k in j.get("params", {})}
+    j = _body()
+    xy = _atoms(j, 30)
+    px = _px(j)
+    prm = _obj(j.get("params"), "params")
+    kw = {k: prm[k] for k in ("conf", "min_len", "sig_p", "min_abs", "deg_poly", "extent_p", "gap_p") if k in prm}
     for k in ("min_len", "deg_poly"):
         if k in kw: kw[k] = int(kw[k])
     for k in ("conf", "sig_p", "min_abs", "extent_p", "gap_p"):
         if k in kw: kw[k] = float(kw[k])
-    th = j["params"].get("theta"); per = j["params"].get("period_px")
+    th = prm.get("theta"); per = prm.get("period_px")
     if th not in (None, "", "auto"): kw["theta"] = float(th)
     if per not in (None, "", 0, "0"): kw["period_px"] = float(per)
-    min_plane = int(j["params"].get("min_plane_atoms", 12)); tuned = None; pick = None
+    min_plane = int(prm.get("min_plane_atoms", 12)); tuned = None; pick = None
     with LOCK:
         if "theta" not in kw:                  # automatic angle: check both edge-on {111} sets
             pick = pick_layer_angle(xy, px, kw.get("deg_poly", 3)); kw["theta"] = pick["theta"]
-        if j["params"].get("tune"):
+        if prm.get("tune"):
             # estimate the data-dependent knobs at this angle (manual or automatically found) and use them
             tuned = auto_knobs(xy, kw.get("theta"), kw.get("deg_poly", 3))
             kw["min_abs"] = tuned["min_abs"]; kw["min_len"] = tuned["min_len"]; min_plane = tuned["min_plane_atoms"]
@@ -217,9 +281,8 @@ def twin_json(tw):
 @app.post("/api/tune")
 def tune():
     """Estimate the data-dependent knobs for a given layer angle (used right after the angle is set by hand)."""
-    j = request.json
-    xy = np.array(j["atoms"], float).reshape(-1, 2)
-    if len(xy) < 30: abort(400, "need at least 30 atoms")
+    j = _body()
+    xy = _atoms(j, 30)
     th = j.get("theta")
     with LOCK:
         return jsonify(auto_knobs(xy, None if th in (None, "", "auto") else float(th), int(j.get("deg_poly", 3))))
@@ -228,11 +291,9 @@ def tune():
 @app.post("/api/zone")
 def zone():
     """Viewing direction (FCC zone axis) from the atom positions; optional lattice constant checks the scale."""
-    j = request.json
-    xy = np.array(j["atoms"], float).reshape(-1, 2)
-    if len(xy) < 30: abort(400, "need at least 30 atoms")
-    px = float(j.get("px_per_nm") or 0)
-    if px <= 0: abort(400, "set pixels-per-nm first (scale bar)")
+    j = _body()
+    xy = _atoms(j, 30)
+    px = _px(j)
     a = j.get("a_nm")
     with LOCK:
         return jsonify(classify_zone(xy, px, float(a) if a not in (None, "", 0) else None))
@@ -241,13 +302,13 @@ def zone():
 @app.post("/api/angles")
 def angles():
     """Candidate layer directions over all angles, with the numbers that tell {111} from other planes."""
-    j = request.json
-    xy = np.array(j["atoms"], float).reshape(-1, 2)
-    if len(xy) < 30: abort(400, "need at least 30 atoms")
-    px = float(j.get("px_per_nm") or 0)
-    if px <= 0: abort(400, "set pixels-per-nm first (scale bar)")
+    j = _body()
+    xy = _atoms(j, 30)
+    px = _px(j)
+    try: top = max(1, min(20, int(j.get("top", 5))))
+    except (TypeError, ValueError, OverflowError): abort(400, "top must be a whole number")
     with LOCK:
-        return jsonify(candidates=candidate_info(xy, px, top=int(j.get("top", 5))))
+        return jsonify(candidates=candidate_info(xy, px, top=top))
 
 
 def _clean(o):
@@ -264,13 +325,11 @@ def _clean(o):
 @app.post("/api/lattice")
 def lattice():
     """Step 6: local lattice analysis -> orientation, misfit, domains, boundaries (coherent / incoherent), dislocations."""
-    j = request.json
-    xy = np.array(j["atoms"], float).reshape(-1, 2)
-    if len(xy) < 60: abort(400, "need at least 60 atoms")
-    px = float(j.get("px_per_nm") or 0)
-    if px <= 0: abort(400, "set pixels-per-nm first (scale bar)")
-    a = float(j.get("a_nm") or 0.357); zone = j.get("zone") or "auto"; zinfo = None
-    prm = j.get("params", {}) or {}
+    j = _body()
+    xy = _atoms(j, 60)
+    px = _px(j)
+    a = _positive(j.get("a_nm") or 0.357, "the lattice constant (nm)"); zone = j.get("zone") or "auto"; zinfo = None
+    prm = _obj(j.get("params"), "params"); stack_prm = _obj(j.get("stack"), "stack")
     with LOCK:
         if zone == "auto":
             zinfo = classify_zone(xy, px, a); zone = zinfo["zone"]
@@ -280,7 +339,7 @@ def lattice():
                                  min_domain=int(prm.get("min_domain", 12)), min_len=float(prm.get("min_len", 3.0)))
         dis = list(res["dislocations"]); stack_note = None
         if zone == "<110>":
-            sp = j.get("stack", {}) or {}
+            sp = stack_prm
             kw = {k: float(sp[k]) for k in ("conf", "sig_p", "min_abs", "extent_p", "gap_p") if sp.get(k) not in (None, "")}
             for k in ("min_len", "deg_poly"):
                 if sp.get(k) not in (None, ""): kw[k] = int(float(sp[k]))

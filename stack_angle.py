@@ -45,10 +45,11 @@ def _score(xy, pxnm, th, deg_poly):
 def pick_layer_angle(xy, pxnm, deg_poly=3, min_und=0.2, min_gain=0.15):
     """Returns dict(theta, default_theta, switched, candidates, note). Switch only when the default leaves >= min_und
     of the atoms undetermined and another set at most half of that (and at least min_gain fewer)."""
-    xy = np.asarray(xy, float); th0 = best_angle(xy); not111 = None
+    xy = np.asarray(xy, float); th0 = best_angle(xy); not111 = None; none111 = False
     if not is_111(xy, th0, deg_poly):  # sharpest rows are not {111}: use the sharpest direction that is
         ok = [c["angle"] for c in angle_candidates(xy, top=8) if is_111(xy, c["angle"], deg_poly)]
         if ok: not111, th0 = th0, float(ok[0])
+        else: none111 = True          # no candidate direction has the {111} ratio: the sharpest rows are used, with a warning
     cands = [_score(xy, pxnm, th0, deg_poly)]
     for sgn in (1, -1):
         c = th0 + sgn * SET_ANGLE; ths = np.arange(c - 4, c + 4.01, 0.25)
@@ -69,4 +70,7 @@ def pick_layer_angle(xy, pxnm, deg_poly=3, min_und=0.2, min_gain=0.15):
         note = "layer angle %.1f deg: the other {111} set; the sharpest-row set (%.1f deg) shows no planar defect, this one does" % (pick["theta"], d["theta"])
     if not111 is not None:
         note = ("the sharpest rows (%.1f deg) are not {111} rows (spacing/period ratio off 0.943); used the {111} rows at %.1f deg. " % (not111, d["theta"])) + (note or "")
+    if none111 and pick is d:                 # a refined candidate of the other {111} set can still pass and be used
+        note = ("WARNING: the rows used (%.1f deg, the sharpest) do not have the {111} spacing/period ratio (0.943), so the stacking result is "
+                "not reliable. Check the viewing direction, the scale and the layer angle. " % d["theta"]) + (note or "")
     return dict(theta=pick["theta"], default_theta=d["theta"], switched=bool(switch or sf_switch), candidates=cands, note=note)

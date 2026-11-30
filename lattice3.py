@@ -7,7 +7,8 @@ neighbor vectors are matched to the reference lattice vectors rotated by a local
   * misfit_i : how badly the neighbors fit the reference (units of the shortest lattice vector)
 Domains = connected atoms with the same orientation and low misfit. Boundaries = ridges of high misfit between domains
 (this also catches pure translations, e.g. Sigma3 boundaries seen along <111> where both grains look identical).
-Dislocations = Burgers-circuit closure (integer lattice indexing) on Delaunay triangles + stacking-fault ends (<110>).
+Dislocations = Burgers-circuit closure (integer lattice indexing) on closed loops of columns around every atom
+(annulus of 2.0 to 3.4 nearest-neighbor spacings) + stacking-fault ends (<110>).
 """
 import numpy as np
 from scipy.spatial import cKDTree, Delaunay
@@ -42,10 +43,18 @@ def rot(theta_deg):
 
 
 def sym_period(V):
+    """Smallest rotation (deg) that maps the reference vectors onto themselves: 180 / 60 / 90 for <110> / <111> / <100>.
+    The trial angles are whole degrees and the tolerance is loose, so the angle one degree before the exact one already
+    passes the test; the scan therefore continues while the residual keeps decreasing and returns its minimum."""
     L = np.linalg.norm(V, axis=1).min()
-    for ang in np.arange(2.0, 181.0, 1.0):
+    def resid(ang):
         W = V @ rot(ang)[0].T
-        if np.linalg.norm(W[:, None] - V[None], axis=2).min(1).max() < 0.03 * L: return float(ang)
+        return np.linalg.norm(W[:, None] - V[None], axis=2).min(1).max()
+    for ang in np.arange(2.0, 181.0, 1.0):
+        r = resid(ang)
+        if r < 0.03 * L:
+            while ang < 180.0 and resid(ang + 1.0) < r: ang += 1.0; r = resid(ang)
+            return float(ang)
     return 360.0
 
 
@@ -176,7 +185,7 @@ def classify(zone, phi, thA, thB, period, B):
         return "general grain boundary", det
     if zone == "<111>":
         if dth < 6.0: return "incoherent boundary, translation-related (Sigma3 candidate: twin looks identical along <111>)", det
-        if dth < 15.0: return "low-angle boundary (dislocation array)", det
+        if dth < 12.0: return "low-angle boundary (dislocation array)", det
         return "general grain boundary", det
     if dth < 12.0: return "low-angle boundary (dislocation array)", det
     return "general grain boundary", det
@@ -525,7 +534,8 @@ def burgers_circuit(res, th, pos, b_lat, sizes=(3.0, 3.5, 2.5, 4.0, 4.5)):
 
 def sf_partials(xp, yp, lay, lab, p, theta_deg, pxnm, min_atoms=8, margin=2.5):
     """Shockley-type partial dislocations at the ends of stacking-fault planes in <110> (layer analysis of step 5).
-    Burgers vector estimated from the registry jump (in units of the in-row period p) across the core."""
+    Burgers vector estimated from the registry jump (in units of the in-row period p) across the core. The jump is measured
+    along the row and modulo p, so b_nm is the minimum-image in-row component, given in image coordinates like x and y."""
     names = {1: "CTB", 2: "ISF", 3: "ESF", 4: "MSF"}; th = np.radians(theta_deg); out = []; skipped = 0
     for k in (1, 2, 3, 4):
         layers = sorted(int(l) for l in np.unique(lay[lab == k]) if ((lab == k) & (lay == l)).sum() >= min_atoms)
@@ -554,7 +564,7 @@ def sf_partials(xp, yp, lay, lab, p, theta_deg, pxnm, min_atoms=8, margin=2.5):
                 if abs(abs(d) - 1 / 3) >= 0.13: skipped += 1; continue         # no clear p/3 registry jump: not a confirmed partial
                 out.append(dict(kind="Shockley partial (end of %s plane)" % names[k],
                                 x=float(xe * np.cos(th) - ym * np.sin(th)), y=float(xe * np.sin(th) + ym * np.cos(th)),
-                                b_lattice=None, b_nm=[float(d * p / pxnm), 0.0], b_mag_nm=float(abs(d) * p / pxnm),
+                                b_lattice=None, b_nm=[float(d * p / pxnm * np.cos(th)), float(d * p / pxnm * np.sin(th))], b_mag_nm=float(abs(d) * p / pxnm),
                                 registry_jump=round(d, 3), displaced_side=where, plane=names[k], layers="%d-%d" % (g[0], g[-1]),
                                 end=side, n_triangles=0, core_misfit=None, source="stacking-fault end"))
     return out, skipped
